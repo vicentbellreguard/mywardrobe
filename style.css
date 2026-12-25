@@ -45,3 +45,4 @@ nav{padding:8px 5px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -4px 24
 button{transition:background .16s ease,transform .15s ease,opacity .15s ease}button:active{transform:scale(.97)}@media(prefers-reduced-motion:reduce){*{transition:none!important}}@media(min-width:650px){.homeGrid,.catalogGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.categoryGrid{gap:14px}.categoryIcon{aspect-ratio:1.6}.greeting h1{font-size:38px}}
 .chip.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 :root[data-columns="2"] .catalogGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.photoStatus{font-size:12px;margin:12px 0 0;line-height:1.55}.upload button:disabled,.primary:disabled{opacity:.55;cursor:wait}.photo img{object-fit:contain}
