@@ -200,3 +200,9 @@ nav button.add svg{background:var(--accent);border-radius:12px;width:36px;height
 @media(max-width:350px){.brandGroup .brand{font-size:25px}.brandHair{width:30px}.stat{padding-inline:7px}.stat small{font-size:9px}.categoryTile span:nth-child(2){font-size:9px}nav button{font-size:9px}.outfitCard .actions button{font-size:10px;padding-inline:5px}}
 @media(min-width:650px){.collectionStrip{grid-auto-columns:23.7%}.lookbookGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lookbookGrid .outfitCard{align-self:start}}
 #favFilter{display:grid;place-items:center}#favFilter svg{width:20px;height:20px;stroke-width:1.45}#favFilter[aria-pressed=true] svg{fill:currentColor;color:var(--accent)}
+
+/* 2.7 | Valencian wordmark and a more compact home */
+.homeDate{margin:0 0 16px}.homeDate .eyebrow{margin-bottom:0}
+.brandGroup .brand{font-size:clamp(23px,7vw,32px);letter-spacing:-1.1px}
+.launchMark .brand{font-size:clamp(27px,9vw,39px);white-space:nowrap}
+@media(max-width:350px){.brandGroup .brand{font-size:24px}}
