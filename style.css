@@ -203,6 +203,26 @@ nav button.add svg{background:var(--accent);border-radius:12px;width:36px;height
 
 /* 2.7 | Valencian wordmark and a more compact home */
 .homeDate{margin:0 0 16px}.homeDate .eyebrow{margin-bottom:0}
-.brandGroup .brand{font-size:clamp(23px,7vw,32px);letter-spacing:-1.1px}
+.brandGroup .brand{font-size:clamp(23px,7vw,32px);letter-spacing:-1.6px}
 .launchMark .brand{font-size:clamp(27px,9vw,39px);white-space:nowrap}
 @media(max-width:350px){.brandGroup .brand{font-size:24px}}
+
+/* 2.11 — Personal outfit recommendations */
+.generateLook{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:16px 0 15px;padding:17px 15px;background:var(--accent);color:var(--accentText);border:0;border-radius:4px;text-align:left}
+.generateLook strong{display:block;font:400 23px/1.1 var(--editorialSerif)}
+.generateLook small{display:block;font-size:11px;opacity:.9;margin-top:6px;line-height:1.35}
+.generateArrow{font-size:25px;flex-shrink:0}
+.suggestStyles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:17px 0}
+.suggestStyle{position:relative;display:grid;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);text-align:left}
+.suggestStyle img{width:100%;aspect-ratio:1.65;object-fit:cover;object-position:center 42%;display:block}
+.suggestStyle span{padding:9px 10px;font:italic 22px/1.05 var(--editorialSerif)}
+.suggestStyle[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+.suggestStyle[aria-pressed=true] span{background:var(--accent);color:var(--accentText)}
+.suggestSeason{margin:14px 0 18px}
+.suggestPieces{display:grid;gap:0;margin:13px 0}
+.suggestPiece{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
+.suggestPiece .photo{width:50px;height:53px;flex-shrink:0;border-radius:3px;background:var(--photoBg)}
+.suggestPiece>div:last-child{min-width:0;display:grid;gap:4px}.suggestPiece strong{font-size:12px;overflow-wrap:anywhere}.suggestPiece small{font-size:11px;color:var(--muted)}
+.suggestNote{font-size:12px;padding:11px 12px;border-left:2px solid var(--accent);background:var(--soft);margin:10px 0}
+.suggestActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.suggestActions button{font-size:12px;padding:12px 6px}
+.suggestActions button:disabled{opacity:.5;cursor:default}

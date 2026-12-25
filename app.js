@@ -203,10 +203,136 @@ function downloadOutfit(canvas,name){
  const filename=(name||'conjunt').trim().replace(/[^a-zA-Z0-9À-ÿ_-]+/g,'-').replace(/^-+|-+$/g,'')||'conjunt';
  try{canvas.toBlob(blob=>{if(!blob){toast('No s’ha pogut crear la imatge');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)},'image/png')}catch{toast('No s’ha pogut descarregar la imatge')}
 }
+// Local recommendation engine. Explicit collections are a strong signal, not a requirement.
+const recommendationRoles=[
+ {key:'top',categories:['Camisetas','Polos','Camisas','Jerséis','Sudaderas'],label:'part de dalt'},
+ {key:'bottom',categories:['Pantalones','Bermudas'],label:'pantalons o bermudes'},
+ {key:'shoes',categories:['Zapatillas','Zapatos'],label:'calçat'},
+ {key:'outer',categories:['Chaquetas','Abrigos'],label:'jaqueta o abric',optional:true},
+ {key:'accessory',categories:['Accesorios'],label:'accessori',optional:true}
+];
+const styleProfiles={
+ classic:{category:{Camisetas:4,Polos:10,Camisas:10,'Jerséis':9,Sudaderas:0,Pantalones:10,Bermudas:4,Chaquetas:9,Abrigos:9,Zapatillas:3,Zapatos:10,Accesorios:7},colors:['Azul marino','Blanco','Crema','Beige','Camel','Marrón','Verde oliva','Gris','Negro','Azul claro'],positive:/\b(chino|pinces|pinzas|sastre|polo|oxford|mocasi|loafer|trenca|llana|lana|punt|punto|blazer|americana|reloj|rellotge|gabardina)/,negative:/\b(cargo|jogger|chandal|esportiu|deportivo|hoodie|sudadera|oversize)/},
+ elegant:{category:{Camisetas:0,Polos:5,Camisas:13,'Jerséis':6,Sudaderas:-7,Pantalones:12,Bermudas:-5,Chaquetas:12,Abrigos:11,Zapatillas:-5,Zapatos:13,Accesorios:8},colors:['Negro','Blanco','Gris','Azul marino','Beige','Crema','Camel','Marrón','Burdeos'],positive:/\b(traje|vestit|sastre|pinces|pinzas|americana|blazer|oxford|derby|mocasi|loafer|corbata|cinturo|cinturon|rellotge|reloj|pell|cuero|elegant)/,negative:/\b(texans|vaquero|jeans|cargo|chandal|jogger|deportivo|esportiu|hoodie|sudadera|bamba)/},
+ vintage:{category:{Camisetas:6,Polos:8,Camisas:9,'Jerséis':9,Sudaderas:4,Pantalones:9,Bermudas:5,Chaquetas:11,Abrigos:8,Zapatillas:7,Zapatos:8,Accesorios:9},colors:['Marrón','Camel','Beige','Crema','Verde oliva','Burdeos','Azul','Azul marino','Gris','Blanco'],positive:/\b(vintage|retro|ante|ant|camussa|suede|denim|texans|vaquero|jeans|pell|cuero|pana|corduroy|punt|punto|bomber|aviador|reloj|rellotge|mocasi|loafer|samba)/,negative:/\b(tecnic|tecnico|running|tecnica|neon)/},
+ casual:{category:{Camisetas:10,Polos:9,Camisas:5,'Jerséis':8,Sudaderas:11,Pantalones:9,Bermudas:9,Chaquetas:8,Abrigos:5,Zapatillas:12,Zapatos:2,Accesorios:5},colors:['Blanco','Negro','Gris','Azul','Azul claro','Verde oliva','Beige','Crema','Marrón'],positive:/\b(texans|vaquero|jeans|denim|samarreta|camiseta|sudadera|dessuadora|hoodie|cargo|jogger|sneaker|bamba|zapatilla|sabatilla|polo|casual)/,negative:/\b(traje|vestit|corbata|frac|smoking)/}
+};
+const neutralColors=new Set(['Negro','Blanco','Gris','Crema','Beige','Marrón','Camel','Azul marino']);
+const warmColors=new Set(['Marrón','Camel','Beige','Crema','Burdeos','Rojo','Naranja','Amarillo']);
+const coolColors=new Set(['Azul','Azul marino','Azul claro','Verde','Verde oliva','Turquesa','Morado']);
+function colorAffinity(a,b){
+ if(!a||!b)return 0;
+ if(a===b)return 1;
+ if(a==='Multicolor'||b==='Multicolor')return -.8;
+ if(neutralColors.has(a)&&neutralColors.has(b))return 2;
+ if(neutralColors.has(a)||neutralColors.has(b))return 1.7;
+ if((warmColors.has(a)&&warmColors.has(b))||(coolColors.has(a)&&coolColors.has(b)))return .5;
+ return -1.5;
+}
+function recommendationItemScore(item,style,season){
+ const p=styleProfiles[style],colors=garmentColors(item),name=fold([item.name,item.notes].join(' '));
+ let score=(p.category[item.category]??0)+(item.style===style?16:(styleName(item.style)?-3:0));
+ if(p.positive.test(name))score+=7;if(p.negative.test(name))score-=8;
+ if(colors.length)score+=colors.reduce((sum,c)=>sum+(p.colors.includes(c)?2:neutralColors.has(c)?1:-1),0)/colors.length;
+ if(item.favorite)score+=.6;
+ if(season){
+  if(season==='Invierno'&&['Abrigos','Jerséis','Sudaderas'].includes(item.category))score+=3;
+  if(season==='Verano'&&['Abrigos','Jerséis','Sudaderas'].includes(item.category))score-=5;
+ }
+ return score;
+}
+function recommendationPair(a,b){
+ const ac=garmentColors(a),bc=garmentColors(b);
+ if(!ac.length||!bc.length)return 0;
+ let score=0;for(const x of ac)for(const y of bc)score+=colorAffinity(x,y);
+ return score/(ac.length*bc.length);
+}
+function recommendOutfits(items,style,season=''){
+ if(!styleProfiles[style])return [];
+ const available=items.filter(x=>x&&x.id&&(!season||garmentSeasons(x).includes(season)));
+ let beam=[{items:[],score:0,common:seasonList.slice(),missing:[]}];
+ for(const role of recommendationRoles){
+  const pool=available.filter(x=>role.categories.includes(x.category)).map(item=>({item,score:recommendationItemScore(item,style,season),seasons:garmentSeasons(item)}));
+  if(!pool.length){if(!role.optional)beam=beam.map(x=>({...x,missing:[...x.missing,role.label]}));continue}
+  const next=[];
+  for(const path of beam){
+   if(role.optional)next.push(path);
+   for(const candidate of pool){
+    const common=path.common.filter(s=>candidate.seasons.includes(s));
+    const mismatch=!common.length&&path.common.length?8:0;
+    const harmony=path.items.reduce((sum,x)=>sum+recommendationPair(x,candidate.item),0);
+    // Outerwear and accessories are optional; require enough value to add them.
+    const extraCost=role.optional?(role.key==='outer'?11:8):0;
+    next.push({items:[...path.items,candidate.item],score:path.score+candidate.score+harmony-mismatch-extraCost,common,missing:path.missing});
+   }
+  }
+  next.sort((a,b)=>b.score-a.score||b.items.length-a.items.length);
+  beam=next.slice(0,64);
+ }
+ const unique=new Set(),results=[];
+ for(const p of beam){
+  if(!p.items.length)continue;
+  const key=p.items.map(x=>x.id).sort().join('|');if(unique.has(key))continue;unique.add(key);
+  results.push(p);
+ }
+ // Best result first; following results reward a different garment combination.
+ const options=[];while(results.length&&options.length<12){
+  let bestIndex=0,best=-Infinity;
+  for(let i=0;i<results.length;i++){
+   const r=results[i],similarity=options.length?Math.max(...options.map(o=>r.items.filter(x=>o.items.some(y=>y.id===x.id)).length/Math.max(r.items.length,o.items.length))):0;
+   const rank=r.score-7*similarity;if(rank>best){best=rank;bestIndex=i}
+  }
+  options.push(results.splice(bestIndex,1)[0]);
+ }
+ return options;
+}
+let suggestionStyle='classic',suggestionSeason='',suggestionIndex=0,suggestionResults=[],suggestDraft=null;
+function openSuggestions(){
+ suggestionStyle=styleName(lookFilter)?lookFilter:'classic';suggestionSeason='';suggestionIndex=0;suggestDraft=null;outfitEditing='suggest';suggestionForm();window.scrollTo(0,0);
+}
+function suggestionForm(){
+ $('#app').innerHTML='<div class="sectionHead topHead"><h1>Genera un conjunt</h1><button class="textLink" data-go="outfits">Tornar</button></div><p class="muted">Tria un estil i combina les peces del teu armari.</p><div class="suggestStyles" role="group" aria-label="Estil del conjunt">'+collections.map(([key,label])=>'<button class="suggestStyle" data-suggest-style="'+key+'" aria-pressed="'+(key===suggestionStyle)+'"><img src="./collection-'+key+'.jpg" alt=""><span>'+label+'</span></button>').join('')+'</div><label class="suggestSeason">Temporada<select id="suggestSeason">'+filterOption(seasonList,suggestionSeason,'Qualsevol temporada')+'</select></label><div id="suggestResult" aria-live="polite"></div>';
+ $('#suggestSeason').onchange=ev=>{suggestionSeason=ev.target.value;refreshSuggestions()};
+ refreshSuggestions();
+}
+function refreshSuggestions(){
+ suggestionResults=recommendOutfits(state.items,suggestionStyle,suggestionSeason);suggestionIndex=0;
+ document.querySelectorAll('[data-suggest-style]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.suggestStyle===suggestionStyle)));
+ renderSuggestion();
+}
+function renderSuggestion(){
+ const target=$('#suggestResult'),result=suggestionResults[suggestionIndex];
+ if(!target)return;
+ if(!result){target.innerHTML=empty('No hi ha prou peces','Afig roba de diferents categories o tria una altra temporada.','Afegir peça','add');return}
+ let flags=[];
+ if(result.missing.length)flags.push('Per a completar el conjunt falta: '+result.missing.join(', ')+'.');
+ if(!result.common.length&&result.items.length>1)flags.push('Les peces no compartixen una mateixa temporada.');
+ const matched=result.items.filter(x=>x.style===suggestionStyle).length;
+ if(!matched)flags.push('Proposta basada en categories, colors i descripcions; no hi ha peces etiquetades amb este estil en la selecció.');
+ target.innerHTML='<div class="sectionHead"><h2>Proposta '+e(styleName(suggestionStyle))+'</h2><span class="muted">'+(suggestionIndex+1)+' / '+suggestionResults.length+'</span></div>'+autoBoard()+
+ '<div class="suggestPieces">'+result.items.map(x=>'<div class="suggestPiece"><div class="photo">'+photoHtml(x)+'</div><div><strong>'+e(x.name)+'</strong><small>'+e(tr(x.category))+'</small></div></div>').join('')+'</div>'+
+ (flags.length?'<p class="suggestNote muted">'+flags.map(e).join(' ')+'</p>':'')+
+ '<form id="suggestSave"><label>Nom del conjunt<input name="name" maxlength="100" required value="Conjunt '+e(styleName(suggestionStyle))+'"></label><button class="primary wide" type="submit">Guardar conjunt</button><div class="suggestActions"><button type="button" class="secondary wide" data-next-suggestion '+(suggestionResults.length<2?'disabled':'')+'>Una altra proposta</button><button type="button" class="secondary wide" data-custom-suggestion>Personalitzar</button></div></form>';
+ mountAutoBoard(target.querySelector('.autoBoard'),result.items);
+ $('#suggestSave').onsubmit=async ev=>{
+  ev.preventDefault();const form=ev.target,name=String(new FormData(form).get('name')||'').trim();if(!name){toast('Escriu un nom');return}
+  const button=form.querySelector('[type=submit]');button.disabled=true;
+  const selected=result.items.map(x=>x.id).filter(k=>state.items.some(x=>x.id===k));
+  if(!selected.length){button.disabled=false;toast('No hi ha peces disponibles');return}
+  const next={id:id(),name,items:selected,style:suggestionStyle,layoutMode:'auto'};
+  if(await update({...state,outfits:[...state.outfits,next]},'Conjunt guardat')){lookFilter='';go('outfits')}else button.disabled=false;
+ };
+}
+function customizeSuggestion(){
+ const result=suggestionResults[suggestionIndex];if(!result)return;
+ const name=$('#suggestSave input[name=name]')?.value?.trim()||'Conjunt '+styleName(suggestionStyle);
+ suggestDraft={name,items:result.items.map(x=>x.id),style:suggestionStyle};outfitEditing='draft';outfitForm();window.scrollTo(0,0);
+}
+
 function outfits(){
- if(outfitEditing!==null){outfitForm();return}
+ if(outfitEditing==='suggest'){suggestionForm();return}if(outfitEditing!==null){outfitForm();return}
  const visible=state.outfits.filter(o=>!lookFilter||o.style===lookFilter);
- $('#app').innerHTML='<div class="sectionHead topHead"><h1>Els meus conjunts</h1><button class="primary" data-newoutfit>+ Nou</button></div><p class="muted">'+visible.length+(visible.length===1?' conjunt':' conjunts')+'</p><div class="chips lookFilters">'+[['','Tots'],...collections].map(([key,label])=>'<button class="chip '+(lookFilter===key?'active':'')+'" data-look-style="'+key+'">'+label+'</button>').join('')+'</div>'+
+ $('#app').innerHTML='<div class="sectionHead topHead"><h1>Els meus conjunts</h1><button class="primary" data-newoutfit>+ Nou</button></div><p class="muted">'+visible.length+(visible.length===1?' conjunt':' conjunts')+'</p><button class="generateLook" data-generate-look><span><strong>Generar conjunt</strong><small>Troba una combinació segons el teu estil</small></span><span class="generateArrow" aria-hidden="true">↗</span></button><div class="chips lookFilters">'+[['','Tots'],...collections].map(([key,label])=>'<button class="chip '+(lookFilter===key?'active':'')+'" data-look-style="'+key+'">'+label+'</button>').join('')+'</div>'+
  (visible.length?'<div class="lookbookGrid">'+visible.map(o=>{const items=o.items.map(k=>state.items.find(x=>x.id===k)).filter(Boolean);const auto=o.layoutMode==='auto'||!Array.isArray(o.layout)||!o.layout.length;return '<article class="box outfitCard" data-outfit-card="'+e(o.id)+'">'+(items.length?(auto?autoBoard():outfitBoard(items,o.layout)):'<div class="outfitBoard"><p class="muted">Sense peces</p></div>')+'<h2>'+e(o.name)+'</h2><p class="muted">'+(styleName(o.style)?e(styleName(o.style))+' · ':'')+items.length+(items.length===1?' peça':' peces')+'</p><div class="actions"><button class="secondary" data-editoutfit="'+e(o.id)+'">Editar</button>'+(auto&&items.length?'<button class="secondary" data-download-outfit disabled>Descarregar imatge</button>':'')+'<button class="danger" data-deleteoutfit="'+e(o.id)+'">Eliminar</button></div></article>'}).join('')+'</div>':empty(lookFilter?'No hi ha conjunts en esta col·lecció':'Encara no hi ha conjunts',lookFilter?'Assigna una col·lecció a un conjunt per a vore’l ací.':'Crea una combinació amb les peces del teu armari.')+'<button class="primary wide" data-newoutfit>Crear conjunt</button>');
  for(const card of document.querySelectorAll('[data-outfit-card]')){
   const host=card.querySelector('.autoBoard');if(!host)continue;
@@ -215,8 +341,8 @@ function outfits(){
  }
 }
 function outfitForm(){
- const o=state.outfits.find(x=>x.id===outfitEditing)||{name:'',items:[]};
- $('#app').innerHTML='<h1>'+(o.id?'Editar conjunt':'Nou conjunt')+'</h1><form id="outfitForm"><label>Nom del conjunt<input name="name" required maxlength="100" value="'+e(o.name)+'"></label><label>Col·lecció<select name="style">'+styleOptions(o.id?(o.style||''):lookFilter)+'</select></label><h2 class="outfitHeading">Selecciona peces</h2><div class="outfitChoices">'+state.items.map(x=>'<label class="outfitPick"><input type="checkbox" name="items" value="'+e(x.id)+'" '+(o.items.includes(x.id)?'checked':'')+'><div class="photo">'+photoHtml(x)+'</div><span>'+e(x.name)+'</span></label>').join('')+'</div>'+(state.items.length?'':'<p class="muted">Primer afig peces a l’armari.</p>')+'<div class="sectionHead outfitHeading"><h2>Vista del conjunt</h2><span class="muted" id="selectedCount"></span></div><div id="outfitPreview"></div><button class="primary wide" type="submit">Guardar conjunt</button><button class="secondary wide" type="button" data-go="outfits">Cancel·lar</button></form>';
+ const o=outfitEditing==='draft'&&suggestDraft?suggestDraft:(state.outfits.find(x=>x.id===outfitEditing)||{name:'',items:[]});
+ $('#app').innerHTML='<h1>'+(o.id?'Editar conjunt':'Nou conjunt')+'</h1><form id="outfitForm"><label>Nom del conjunt<input name="name" required maxlength="100" value="'+e(o.name)+'"></label><label>Col·lecció<select name="style">'+styleOptions(o.style||(!o.id?lookFilter:''))+'</select></label><h2 class="outfitHeading">Selecciona peces</h2><div class="outfitChoices">'+state.items.map(x=>'<label class="outfitPick"><input type="checkbox" name="items" value="'+e(x.id)+'" '+(o.items.includes(x.id)?'checked':'')+'><div class="photo">'+photoHtml(x)+'</div><span>'+e(x.name)+'</span></label>').join('')+'</div>'+(state.items.length?'':'<p class="muted">Primer afig peces a l’armari.</p>')+'<div class="sectionHead outfitHeading"><h2>Vista del conjunt</h2><span class="muted" id="selectedCount"></span></div><div id="outfitPreview"></div><button class="primary wide" type="submit">Guardar conjunt</button><button class="secondary wide" type="button" data-go="outfits">Cancel·lar</button></form>';
  const form=$('#outfitForm');
  const selected=()=>[...form.querySelectorAll('input[name=items]:checked')].map(b=>state.items.find(x=>x.id===b.value)).filter(Boolean);
  function renderBoard(){const items=selected(),preview=$('#outfitPreview');$('#selectedCount').textContent=items.length+(items.length===1?' peça':' peces');preview.innerHTML=items.length?autoBoard():'<div class="outfitBoard"><p class="muted">Selecciona peces i es crearà el conjunt automàticament.</p></div>';if(items.length)mountAutoBoard(preview.querySelector('.autoBoard'),items)}
@@ -228,11 +354,11 @@ function extraStats(){
  const colors=countSorted(state.items.flatMap(x=>[...new Set(garmentColors(x))])),brands=countSorted(state.items.map(x=>x.brand)),priced=state.items.filter(x=>x.price!==''&&x.price!=null).sort((a,b)=>Number(b.price)-Number(a.price));let x=priced[0];
  return '<div class="box statBox"><h2>Colors predominants</h2>'+(colors.length?colors.slice(0,8).map(([n,count])=>{let sw=palette.find(([k])=>k===n);return '<div class="statLine">'+(sw?'<i class="miniSwatch" style="--swatch:'+sw[1]+'"></i>':'')+'<span>'+e(tr(n))+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+Math.min(100,count/Math.max(1,state.items.length)*100)+'%"></i></div>'}).join(''):'<p class="muted">Sense colors registrats.</p>')+'</div><div class="box statBox"><h2>Marques més presents</h2>'+(brands.length?brands.slice(0,5).map(([n,count])=>'<div class="statLine"><span>'+e(n)+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+count/Math.max(1,state.items.length)*100+'%"></i></div>').join(''):'<p class="muted">Sense marques registrades.</p>')+'</div>'+(x?'<div class="box statBox"><h2>Peça de més valor</h2><button class="valuable" data-detail="'+e(x.id)+'"><div class="photo">'+photoHtml(x)+'</div><span><strong>'+e(x.name)+'</strong><b>'+e(money(x.price))+'</b></span></button></div>':'')
 }
-function profile(){const total=state.items.reduce((s,x)=>s+Number(x.price||0),0);let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+themes.map(([k,n,a,b,c])=>'<button type="button" data-palette="'+k+'" class="themeCard" aria-pressed="'+(prefs.palette===k)+'"><span class="themePreview" style="--a:'+a+';--b:'+b+';--c:'+c+'"><i></i><i></i></span><strong>'+n+'</strong></button>').join('')+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><p class="muted">Despesa registrada</p><h1>'+money(total)+'</h1></div><div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box"><h2 style="margin-top:0">Fons de les fotos</h2><p class="muted">Detecta les peces amb IA. Les fotos es processen en este dispositiu i es conserva la imatge original. Cal Internet per a descarregar el model.</p><button class="primary wide" id="cleanExisting">Llevar fons de fotos existents</button></div><div class="box versionBox"><p class="muted">MyWardrobe · Versió 2.7</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#cleanExisting').onclick=cleanExisting;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
+function profile(){const total=state.items.reduce((s,x)=>s+Number(x.price||0),0);let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+themes.map(([k,n,a,b,c])=>'<button type="button" data-palette="'+k+'" class="themeCard" aria-pressed="'+(prefs.palette===k)+'"><span class="themePreview" style="--a:'+a+';--b:'+b+';--c:'+c+'"><i></i><i></i></span><strong>'+n+'</strong></button>').join('')+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><p class="muted">Despesa registrada</p><h1>'+money(total)+'</h1></div><div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box"><h2 style="margin-top:0">Fons de les fotos</h2><p class="muted">Detecta les peces amb IA. Les fotos es processen en este dispositiu i es conserva la imatge original. Cal Internet per a descarregar el model.</p><button class="primary wide" id="cleanExisting">Llevar fons de fotos existents</button></div><div class="box versionBox"><p class="muted">MyWardrobe · Versió 2.11</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#cleanExisting').onclick=cleanExisting;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
 function exportData(){let blob=new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mywardrobe-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function validateImport(x){if(x.version!==1||!Array.isArray(x.items)||!Array.isArray(x.outfits))throw Error();let keys=new Set();for(let i of x.items){if(!i||typeof i.id!=='string'||keys.has(i.id)||typeof i.name!=='string'||!cats.includes(i.category)||!validStoredSeason(i.season)||typeof i.favorite!=='boolean'||(i.photo!==''&&!safePhoto(i.photo))||(i.originalPhoto!==undefined&&i.originalPhoto!==''&&!safePhoto(i.originalPhoto))||!(i.price===''||typeof i.price==='number'&&Number.isFinite(i.price)&&i.price>=0))throw Error();keys.add(i.id)}let outfitKeys=new Set();for(let o of x.outfits){if(!o||typeof o.id!=='string'||outfitKeys.has(o.id)||typeof o.name!=='string'||!Array.isArray(o.items)||!o.items.every(k=>keys.has(k)))throw Error();outfitKeys.add(o.id)}return {items:x.items,outfits:x.outfits.map(o=>({...o,...(Array.isArray(o.layout)?{layout:arrangement(o.items.map(k=>x.items.find(i=>i.id===k)).filter(Boolean),o.layout)}:{})}))}}
 async function importData(ev){const f=ev.target.files[0];if(!f)return;try{const next=validateImport(JSON.parse(await f.text()));if(confirm('Vols restaurar la còpia i substituir totes les dades actuals?')&&await update(next,'Còpia restaurada'))render()}catch{toast('La còpia no és vàlida')}finally{ev.target.value=''}}
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.go)go(d.go);else if('all'in d){resetFilters();go('closet')}else if(d.collection){resetFilters();styleFilter=d.collection;go('closet')}else if('clearStyle'in d){styleFilter='';closet()}else if('lookStyle'in d){lookFilter=d.lookStyle;outfits()}else if('expandCategories'in d){categoriesExpanded=!categoriesExpanded;home();document.querySelector('[data-expand-categories]')?.focus({preventScroll:true})}else if(d.shortcut){resetFilters();filter=d.shortcut;go('closet')}else if(d.stat){resetFilters();if(d.stat==='favorites'){favorite=true;go('closet')}else go(d.stat)}else if(d.columns){prefs.columns=d.columns==='3'?'3':'2';savePrefs();document.querySelectorAll('[data-columns]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.columns===prefs.columns)))}else if(d.palette){if(themes.some(t=>t[0]===d.palette)){prefs.palette=d.palette;savePrefs();document.querySelectorAll('[data-palette]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.palette===prefs.palette)));toast('Paleta aplicada')}}else if(b.id==='backupShortcut')go('profile');else if(d.cat){filter=d.cat;closet()}else if(b.id==='favFilter'){favorite=!favorite;closet()}else if(d.detail)details(d.detail);else if('close'in d)$('#modal').close();else if(d.fav){if(await update({...state,items:state.items.map(x=>x.id===d.fav?{...x,favorite:!x.favorite}:x)},'Preferits actualitzats')){if(page==='closet')results();else render();if($('#modal').open&&$('#modal').dataset.detail===d.fav)details(d.fav)}}else if(d.edit){$('#modal').close();editing=d.edit;photo=state.items.find(x=>x.id===editing).photo;photoOriginal=state.items.find(x=>x.id===editing).originalPhoto||'';page='add';render();window.scrollTo(0,0)}else if(d.delete&&confirm('Vols eliminar esta peça? També es retirarà dels seus conjunts.')){if(await update({...state,items:state.items.filter(x=>x.id!==d.delete),outfits:state.outfits.map(o=>({...o,items:o.items.filter(k=>k!==d.delete),layout:Array.isArray(o.layout)?o.layout.filter(v=>v&&v.id!==d.delete):undefined}))},'Peça eliminada')){$('#modal').close();render()}}else if('newoutfit'in d){outfitEditing='new';outfits()}else if(d.editoutfit){outfitEditing=d.editoutfit;outfits()}else if(d.deleteoutfit&&confirm('Vols eliminar este conjunt?')){if(await update({...state,outfits:state.outfits.filter(x=>x.id!==d.deleteoutfit)},'Conjunt eliminat'))render()}});
+if(d.go)go(d.go);else if('all'in d){resetFilters();go('closet')}else if(d.collection){resetFilters();styleFilter=d.collection;go('closet')}else if('clearStyle'in d){styleFilter='';closet()}else if('lookStyle'in d){lookFilter=d.lookStyle;outfits()}else if('expandCategories'in d){categoriesExpanded=!categoriesExpanded;home();document.querySelector('[data-expand-categories]')?.focus({preventScroll:true})}else if(d.shortcut){resetFilters();filter=d.shortcut;go('closet')}else if(d.stat){resetFilters();if(d.stat==='favorites'){favorite=true;go('closet')}else go(d.stat)}else if(d.columns){prefs.columns=d.columns==='3'?'3':'2';savePrefs();document.querySelectorAll('[data-columns]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.columns===prefs.columns)))}else if(d.palette){if(themes.some(t=>t[0]===d.palette)){prefs.palette=d.palette;savePrefs();document.querySelectorAll('[data-palette]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.palette===prefs.palette)));toast('Paleta aplicada')}}else if(b.id==='backupShortcut')go('profile');else if(d.cat){filter=d.cat;closet()}else if(b.id==='favFilter'){favorite=!favorite;closet()}else if(d.detail)details(d.detail);else if('close'in d)$('#modal').close();else if(d.fav){if(await update({...state,items:state.items.map(x=>x.id===d.fav?{...x,favorite:!x.favorite}:x)},'Preferits actualitzats')){if(page==='closet')results();else render();if($('#modal').open&&$('#modal').dataset.detail===d.fav)details(d.fav)}}else if(d.edit){$('#modal').close();editing=d.edit;photo=state.items.find(x=>x.id===editing).photo;photoOriginal=state.items.find(x=>x.id===editing).originalPhoto||'';page='add';render();window.scrollTo(0,0)}else if(d.delete&&confirm('Vols eliminar esta peça? També es retirarà dels seus conjunts.')){if(await update({...state,items:state.items.filter(x=>x.id!==d.delete),outfits:state.outfits.map(o=>({...o,items:o.items.filter(k=>k!==d.delete),layout:Array.isArray(o.layout)?o.layout.filter(v=>v&&v.id!==d.delete):undefined}))},'Peça eliminada')){$('#modal').close();render()}}else if('generateLook'in d){openSuggestions()}else if(d.suggestStyle&&styleName(d.suggestStyle)){suggestionStyle=d.suggestStyle;refreshSuggestions()}else if('nextSuggestion'in d){if(suggestionResults.length>1){suggestionIndex=(suggestionIndex+1)%suggestionResults.length;renderSuggestion()}}else if('customSuggestion'in d){customizeSuggestion()}else if('newoutfit'in d){outfitEditing='new';outfits()}else if(d.editoutfit){outfitEditing=d.editoutfit;outfits()}else if(d.deleteoutfit&&confirm('Vols eliminar este conjunt?')){if(await update({...state,outfits:state.outfits.filter(x=>x.id!==d.deleteoutfit)},'Conjunt eliminat'))render()}});
 $('#modal').addEventListener('close',()=>{$('#modal').classList.remove('detailModal');delete $('#modal').dataset.detail});
 (async()=>{try{applyPrefs();await openDB();state=await read()||state;render()}catch{$('#app').innerHTML='<h1>No s’ha pogut obrir l’armari</h1><p class="muted">Comprova que el navegador permeta guardar dades i torna a carregar la pàgina.</p>'}if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})})();
