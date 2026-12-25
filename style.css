@@ -226,3 +226,28 @@ nav button.add svg{background:var(--accent);border-radius:12px;width:36px;height
 .suggestNote{font-size:12px;padding:11px 12px;border-left:2px solid var(--accent);background:var(--soft);margin:10px 0}
 .suggestActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.suggestActions button{font-size:12px;padding:12px 6px}
 .suggestActions button:disabled{opacity:.5;cursor:default}
+
+/* 2.12 — Automatically suggested collection, editable at all times. */
+.autoCollectionInfo{margin:-7px 0 2px;padding:9px 11px;background:var(--soft);border-left:2px solid var(--accent);border-radius:3px}
+.autoCollectionInfo p{font-size:12px;line-height:1.45}
+.autoCollectionInfo button{padding:9px 0 5px;text-align:left;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+
+/* 2.13 — Private, free virtual fitting workflow */
+.tryOnProfile{scroll-margin-top:110px;display:grid;gap:12px}
+.tryOnProfile h2{margin:0}.tryOnProfile p{margin:0}
+.tryOnRefGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.tryOnRef{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:var(--soft);border-radius:4px;padding:4px;min-height:84px;overflow:hidden;text-align:center}
+.tryOnRef img{width:100%;height:100px;object-fit:contain;display:block}.tryOnRef span{font-size:10px;color:var(--muted)}
+.tryOnFile{position:relative;display:grid;place-items:center;min-height:44px;cursor:pointer;text-align:center;overflow:hidden}
+.tryOnFile input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.tryOnFine{font-size:12px;line-height:1.55}.lookTryOnPhoto{width:100%;max-height:70vh;object-fit:contain;display:block;background:var(--photoBg);margin-bottom:8px;border-radius:4px}
+.tryOnOpen{margin-top:11px}
+.tryOnModal{padding:0;width:calc(100% - 18px);max-width:530px;max-height:calc(100dvh - 26px);background:var(--paper);border-radius:8px;overflow:auto}
+.tryOnBody{display:grid;gap:12px;padding:0 16px 18px}
+.tryOnBody h1{font-size:34px;margin:0 0 3px}
+.tryOnFinished{width:100%;max-height:55vh;object-fit:contain;background:var(--photoBg);border-radius:4px;display:block}
+.tryOnNotice{font-size:12px;color:var(--muted);background:var(--soft);border-left:2px solid var(--accent);padding:11px 12px}
+.tryOnSheet{position:relative;background:var(--soft);border-radius:4px;overflow:hidden}
+.tryOnSheet canvas{width:100%;height:auto;max-height:330px;object-fit:contain;display:block}
+.tryOnSheet p{padding:9px;font-size:12px}.tryOnPrompt textarea{font-size:14px;line-height:1.4;font-weight:400}
+.tryOnBody button:disabled{opacity:.55}
