@@ -88,3 +88,23 @@ main{padding-bottom:18px;min-height:calc(65vh - 60px)}
 .signatureLockup{font:18px Georgia,serif;letter-spacing:-.7px;color:var(--accent)}.signatureLockup span{font-style:italic}
 .siteSignature p{font-size:11px;letter-spacing:.35px;margin:5px 0 0}
 @media(max-width:350px){.brandGroup{gap:7px}.brandHair{width:30px;height:25px}}
+
+/* 2.4 | Complete category icon collection */
+.brandGroup{gap:9px}.brandHair{width:39px;height:29px}
+.categoryGrid{row-gap:14px}
+.categoryExpand{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;width:100%;margin-top:8px;border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:600}
+.categoryExpand span{font-size:18px;line-height:1}
+.chip{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.chip .fashionGlyph{width:18px;height:18px;max-width:none;max-height:none;background:currentColor;flex-shrink:0}
+.categoryPlaceholder{display:grid;place-items:center;width:100%;height:100%}.categoryPlaceholder .fashionGlyph{width:64px;height:64px;max-height:70%;max-width:60%;opacity:.8}
+@media(max-width:350px){.brandGroup{gap:6px}.brandHair{width:30px;height:25px}}
+
+/* 2.5 | Automatic outfit flat-lay image */
+.outfitHeading{margin:8px 0 1px}
+.outfitHeading h2{margin:0}.outfitHeading .muted{font-size:12px}
+.autoBoard{position:relative;overflow:hidden;border-radius:17px;background:#eeeae1;min-height:110px}
+.autoOutfitCanvas{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
+.autoBoardLoading{position:absolute;inset:auto 0 0;background:var(--paper);color:var(--muted);padding:10px;text-align:center;font-size:12px}
+.outfitCard .actions button:disabled{opacity:.5;cursor:wait}
+#outfitForm .outfitChoices{max-height:350px;overflow:auto;padding:3px;scrollbar-width:thin}
+#outfitForm .outfitPick .photo{object-fit:contain}
