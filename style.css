@@ -108,3 +108,95 @@ main{padding-bottom:18px;min-height:calc(65vh - 60px)}
 .outfitCard .actions button:disabled{opacity:.5;cursor:wait}
 #outfitForm .outfitChoices{max-height:350px;overflow:auto;padding:3px;scrollbar-width:thin}
 #outfitForm .outfitPick .photo{object-fit:contain}
+
+/* Classic Editorial — MyWardrobe 2.6. Locally hosted open fonts. */
+@font-face{font-family:Bodoni;src:url('./bodoni-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Bodoni;src:url('./bodoni-italic.ttf') format('truetype');font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('./inter-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('./inter-bold.ttf') format('truetype');font-style:normal;font-weight:600 900;font-display:swap}
+:root{--bg:#f4f2eb;--paper:#fbfaf7;--ink:#242622;--muted:#666b60;--accent:#485744;--line:#dedbd1;--sand:#e7e2d7;--soft:#eceae2;--photoBg:#eae5da;--photoWash:#f4f0e7;--editorialSerif:Bodoni,Georgia,serif;--editorialSans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root[data-theme=dark]{--photoBg:#353a33;--photoWash:#30352e}
+:root[data-palette=sand]{--photoBg:#e7d8c5;--photoWash:#f2e7da}
+:root[data-palette=graphite]{--photoBg:#dce1da;--photoWash:#e6e9e2}
+:root[data-theme=dark][data-palette=sand]{--photoBg:#493b2e;--photoWash:#40352c}
+:root[data-theme=dark][data-palette=graphite]{--photoBg:#303b32;--photoWash:#28332b}
+@media(prefers-color-scheme:dark){
+ :root[data-theme=system]{--photoBg:#353a33;--photoWash:#30352e}
+ :root[data-theme=system][data-palette=sand]{--photoBg:#493b2e;--photoWash:#40352c}
+ :root[data-theme=system][data-palette=graphite]{--photoBg:#303b32;--photoWash:#28332b}
+}
+body{font-family:var(--editorialSans);font-size:14px;letter-spacing:-.12px}
+header{padding:calc(12px + env(safe-area-inset-top)) 19px 12px;gap:8px;min-height:64px}
+.brandGroup{gap:7px;min-width:0}.brandGroup .brand{font-family:var(--editorialSerif);font-size:clamp(23px,7vw,32px);letter-spacing:-1.6px;line-height:1.04}
+.brandHair{width:37px;height:29px}.iconBtn{border-radius:50%;width:40px;height:40px;flex-shrink:0;background:transparent}
+main{max-width:760px;padding:24px 19px 20px}
+h1{font:400 clamp(36px,10vw,50px)/1.04 var(--editorialSerif);letter-spacing:-1.35px;margin:2px 0 12px;overflow-wrap:anywhere}
+h2,.sectionHead h2{font:400 27px/1.1 var(--editorialSerif);letter-spacing:-.6px}
+.sectionHead{margin:28px 0 14px;align-items:baseline}
+.homeDate{margin:0 0 21px}.homeDate .eyebrow{font-size:10px;letter-spacing:1.55px;margin-bottom:12px}
+.homeDate h1{margin:0}
+.stats{border-block:1px solid var(--line);gap:0;margin:0 0 25px;padding:13px 0}
+.stat{position:relative;background:transparent;border-radius:0;padding:4px 10px 4px 12px;gap:6px;color:var(--ink)}.stat+.stat{border-left:1px solid var(--line)}
+.statIcon svg{width:18px;height:18px;stroke-width:1.4}.statIcon{color:var(--accent);height:auto}
+.stat b{font:400 30px/.95 var(--editorialSerif);font-variant-numeric:lining-nums}.stat small{font-size:10px;letter-spacing:0}
+.textLink{font-size:11px;letter-spacing:.05px;text-decoration:underline;text-underline-offset:3px;font-weight:400}
+.categoryGrid{gap:8px;row-gap:15px}.categoryIcon{aspect-ratio:1.1;border-radius:5px;background:var(--soft)}.categoryTile span:nth-child(2){font-size:10px;font-weight:600;letter-spacing:-.22px}
+.categoryTile small{font-size:10px}.fashionGlyph{width:48px;height:48px}
+.categoryExpand{font-size:11px;letter-spacing:.04px;font-weight:400;min-height:37px;margin:4px 0 0}
+.collectionStrip{display:grid;grid-auto-flow:column;grid-auto-columns:47%;gap:11px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:0 0 10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.collectionCard{border:0;background:none;color:var(--ink);padding:0;text-align:left;min-width:0;scroll-snap-align:start}
+.collectionCard img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--photoBg);border-radius:3px}
+.collectionTitle{font:italic 24px/1.15 var(--editorialSerif);display:block;margin:10px 0 2px;letter-spacing:-.5px}
+.collectionCard small{font-size:11px;color:var(--muted)}
+.collectionActive{display:flex;align-items:center;justify-content:space-between;margin:9px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--accent)}
+.grid{gap:21px 12px}
+.item{border:0;background:transparent;box-shadow:none;border-radius:0;overflow:visible}
+.item .photo{padding:0;border-radius:3px;background:var(--photoBg);aspect-ratio:4/5}
+.item .photo img{width:100%;height:100%;object-fit:contain}
+.item .meta{padding:10px 0 0;display:grid;gap:4px}.meta strong{font-size:13px;font-weight:600;line-height:1.3;letter-spacing:-.15px;min-height:2.6em}
+.meta small{font-size:11px;color:var(--muted);margin:0;line-height:1.3}.cardBottom{margin-top:4px;min-height:18px}
+.cardPrice{font-weight:400;font-size:12px;letter-spacing:0;color:var(--ink)}
+.heart{width:35px;height:35px;top:8px;right:8px;border:0;background:rgba(251,250,247,.93);color:#33362e;border-radius:50%;display:grid;place-items:center}
+.heart svg{width:18px;height:18px;stroke-width:1.45}.heart.on{color:#8e4f43}.heart.on svg{fill:currentColor}
+.cardColors{gap:4px}.miniSwatch{width:12px;height:12px}
+.addTile{border-radius:3px;border:1px dashed var(--line);aspect-ratio:4/5;min-height:160px;gap:8px;background:var(--soft)}.plusCircle{background:transparent;border:1px solid var(--line);width:38px;height:38px}.addTile strong{font-size:12px;font-weight:400}
+.search{gap:7px;margin:19px 0 9px}.search input{padding:12px 10px;border-radius:4px;font-size:16px;background:var(--paper)}
+.squareButton{border-radius:4px;background:var(--paper)}.chips{padding:4px 0 10px;gap:6px;scrollbar-width:none}.chip{border-radius:3px;padding:9px 12px;background:transparent;font-size:12px;min-height:38px}.chip.active{background:var(--accent);border-color:var(--accent);color:var(--accentText)}
+.filterPanel{border-radius:5px;background:var(--paper)}.catalogToolbar{margin:6px 0 16px}.viewToggle{border-radius:4px}.viewToggle button{border-radius:3px}
+:root[data-columns="3"] .catalogGrid{gap:15px 8px}:root[data-columns="3"] .catalogGrid .meta{padding:7px 0}:root[data-columns="3"] .catalogGrid .cardPrice{font-size:10px}
+.primary,.secondary,.danger{border-radius:4px;letter-spacing:.02px;font-size:13px;min-height:44px}.primary{font-weight:600}.secondary{font-weight:400}
+input,select,textarea,.upload,.choiceField,.box{border-radius:5px}
+.detailModal{width:100%;max-width:530px;border-radius:8px;max-height:calc(100dvh - 25px);background:var(--bg)}
+.detailTop{padding:12px 16px;letter-spacing:.7px;font-size:11px;font-weight:400;text-transform:uppercase}
+.detailHero{height:clamp(250px,46vh,425px);background:var(--photoBg);border-radius:0}
+.detailHero>img{object-fit:contain}.detailHeart{width:40px;height:40px}.detailHero .categoryPlaceholder .fashionGlyph{width:90px;height:90px}
+.detailBody{padding:24px 20px 20px}.detailBody h1{font-family:var(--editorialSerif);font-size:36px;margin:7px 0 10px}.detailPrice{font-size:22px;font-weight:400;color:var(--ink)}
+.detailMeta{display:flex;flex-direction:column;gap:0;margin-top:20px;border-top:1px solid var(--line)}
+.detailMeta div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;background:transparent;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}
+.detailMeta span,.detailMeta strong{font-size:12px;margin:0}.detailMeta strong{text-align:right;font-weight:400}
+.detailBody h2{font:400 23px/1.1 var(--editorialSerif);margin:19px 0 10px}.detailChip{background:transparent;border:1px solid var(--line);border-radius:3px}
+.lookbookGrid{display:grid;grid-template-columns:1fr;gap:25px;margin-top:13px}
+.outfitCard{border:0;border-radius:0;background:transparent;padding:0 0 20px;margin:0;border-bottom:1px solid var(--line)}
+.outfitCard .autoBoard,.outfitCard .outfitCanvas,#outfitPreview .autoBoard{border-radius:3px}
+.outfitCard h2{font:italic 30px/1.1 var(--editorialSerif);margin:14px 0 5px}
+.outfitCard .actions{gap:6px}.outfitCard .actions button{flex:1;min-width:0;padding:11px 8px;font-size:11px}
+.outfitCard .actions .danger{background:transparent;color:var(--dangerInk);border:1px solid var(--line)}
+.outfitPick,.outfitPick .photo{border-radius:4px}.outfitPick .photo{background:var(--photoBg)}
+.themeCard,.themePreview,.themePreview i:first-child,.themePreview i:last-child{border-radius:4px}
+nav{border-radius:21px;box-shadow:0 9px 28px #151c1624;background:var(--paper);padding:9px 6px}
+@supports((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))){
+ nav{background:color-mix(in srgb,var(--paper) 89%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25)}
+}
+nav button{font-size:10px;font-weight:400;min-height:48px;border-radius:14px;gap:5px}
+nav button svg{stroke-width:1.4;width:21px;height:21px}
+nav button.active:not(.add){background:var(--soft);font-weight:600}
+nav button.add svg{background:var(--accent);border-radius:12px;width:36px;height:36px}
+.siteSignature{border-top:1px solid var(--line);padding-top:27px;margin:22px auto 0}
+.siteSignature:before{display:none}.signatureLockup{font:400 24px/1.05 var(--editorialSerif);letter-spacing:-1px}
+.siteSignature .designerCredit{font-family:var(--editorialSerif);font-size:15px;margin-top:13px;color:var(--accent)}
+.siteSignature p{font-size:10px;letter-spacing:.2px}
+.launchMark{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50vh;animation:appear .24s ease}
+.launchMark .brandHair{width:50px;height:40px}.launchMark .brand{font-family:var(--editorialSerif);font-size:39px}
+@media(max-width:350px){.brandGroup .brand{font-size:25px}.brandHair{width:30px}.stat{padding-inline:7px}.stat small{font-size:9px}.categoryTile span:nth-child(2){font-size:9px}nav button{font-size:9px}.outfitCard .actions button{font-size:10px;padding-inline:5px}}
+@media(min-width:650px){.collectionStrip{grid-auto-columns:23.7%}.lookbookGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lookbookGrid .outfitCard{align-self:start}}
+#favFilter{display:grid;place-items:center}#favFilter svg{width:20px;height:20px;stroke-width:1.45}#favFilter[aria-pressed=true] svg{fill:currentColor;color:var(--accent)}
