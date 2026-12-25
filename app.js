@@ -312,7 +312,54 @@ function downloadOutfit(canvas,name){
  const filename=(name||'conjunt').trim().replace(/[^a-zA-Z0-9À-ÿ_-]+/g,'-').replace(/^-+|-+$/g,'')||'conjunt';
  try{canvas.toBlob(blob=>{if(!blob){toast('No s’ha pogut crear la imatge');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)},'image/png')}catch{toast('No s’ha pogut descarregar la imatge')}
 }
-// Local recommendation engine. Explicit collections are a strong signal, not a requirement.
+// Local recommendation engine. Compatibility filters first; score only compatible pieces.
+// Exclusions precede scoring: a colour or collection label cannot make an
+// incompatible garment eligible. Conservative with unidentified outerwear.
+const outfitClues={
+ tailored:/\b(american[a-z]*|blazer[a-z]*|traje[a-z]*|vestit[a-z]*|sastre[a-z]*|esmoquin[a-z]*|smoking[a-z]*|tuxedo[a-z]*|frac|tailored|suit(?:s| jacket)?|jaqueta de vestir|chaqueta de vestir|chaqueta de traje|jaqueta de vestit|jaqueta de sastre|sport coat)\b/,
+ formal:/\b(corbata[a-z]*|pajarita[a-z]*|bow tie|llaco[a-z]*|gemelos|bessons|cufflinks|camisa de vestir|pantalons? de vestir|pantalones? de vestir|dress trousers|dress shirt|formal|cerimonia|ceremonia)\b/,
+ formalShoes:/\b(oxford[a-z]*|derby[a-z]*|brogue[a-z]*|zapatos? de vestir|sabates? de vestir|dress shoes|mocasi[a-z]*|loafer[a-z]*)\b/,
+ sport:/\b(chandal[a-z]*|xandall[a-z]*|jogger[a-z]*|running|deportiv[a-z]*|esporti[a-z]*|training|gym|fitness|tecnic[a-z]*|technical|track pants|track jacket|hoodie[a-z]*|sudadera[a-z]*|dessuadora[a-z]*)\b/,
+ street:/\b(cargo[a-z]*|streetwear|oversize[d]?|baggy|skater)\b/,
+ denim:/\b(vaquer[a-z]*|texa(?:ns?|es?)?|jeans?|denim|tejano[a-z]*|tejana[a-z]*)\b/,
+ casualOuter:/\b(bomber[a-z]*|aviador[a-z]*|vaquer[a-z]*|texa(?:ns?|es?)?|denim|tejano[a-z]*|tejana[a-z]*|parka[a-z]*|anorak[a-z]*|plumas|plom[a-z]*|cazadora[a-z]*|biker[a-z]*|harrington|varsity|windbreaker|cortavientos|paravent|workwear|sobrecamisa[a-z]*|over[s]?hirt|safari|casual|esporti[a-z]*|deportiv[a-z]*)\b/,
+ casualShoes:/\b(casual|sneaker[a-z]*|sabatill[a-z]*|zapatill[a-z]*|bamba[a-z]*|alpargata[a-z]*|espardeny[a-z]*|nautic[a-z]*|boat shoes|desert boots|chukka[a-z]*|sandalia[a-z]*)\b/,
+ retro:/\b(vintage|retro|old school|classics|ante|camussa|suede|pana|corduroy|tweed|aviador[a-z]*|bomber[a-z]*|western|samba)\b/,
+ modernSport:/\b(running|training|gym|fitness|technical|tecnic[a-z]*|neon|performance|crossfit)\b/
+};
+function garmentOutfitClues(item){
+ const name=fold(item.name).replace(/[_-]+/g,' '),notes=fold(item.notes).replace(/[_-]+/g,' '),t=name+' '+notes;
+ return Object.fromEntries(Object.entries(outfitClues).map(([key,re])=>[key,re.test(t)]));
+}
+function fitsOutfitStyle(item,style){
+ const c=garmentOutfitClues(item),cat=item.category,outer=['Chaquetas','Abrigos'].includes(cat),shoes=['Zapatos','Zapatillas'].includes(cat),manualMatch=item.style===style&&item.styleAuto===false;
+ if(style==='casual'){
+  if(c.formal||c.tailored||(shoes&&c.formalShoes))return false;
+  // A generic "Jaqueta" may actually be a blazer. Never assume casual.
+  if(outer&&!c.casualOuter)return false;
+  if(cat==='Zapatos'&&!c.casualShoes&&!manualMatch)return false;
+  return true;
+ }
+ if(style==='elegant'){
+  if(['Sudaderas','Bermudas','Zapatillas'].includes(cat)||c.sport||c.street||c.denim||c.casualOuter||(shoes&&c.casualShoes&&!c.formalShoes))return false;
+  if(cat==='Camisetas'&&!manualMatch)return false;
+  return true;
+ }
+ if(style==='classic'){
+  if(cat==='Sudaderas'||c.sport||c.street)return false;
+  if(cat==='Zapatillas'&&!manualMatch)return false;
+  return true;
+ }
+ if(style==='vintage'){
+  if(c.modernSport)return false;
+  if((c.sport||c.street)&&!c.retro&&!manualMatch)return false;
+  if((c.tailored||c.formal)&&!c.retro&&!manualMatch)return false;
+  if(outer&&!c.retro&&!c.casualOuter&&!manualMatch&&item.style!=='vintage')return false;
+  return true;
+ }
+ return false;
+}
+
 const recommendationRoles=[
  {key:'top',categories:['Camisetas','Polos','Camisas','Jerséis','Sudaderas'],label:'part de dalt'},
  {key:'bottom',categories:['Pantalones','Bermudas'],label:'pantalons o bermudes'},
@@ -339,9 +386,12 @@ function colorAffinity(a,b){
  return -1.5;
 }
 function recommendationItemScore(item,style,season){
- const p=styleProfiles[style],colors=garmentColors(item),name=fold([item.name,item.notes].join(' '));
+ const p=styleProfiles[style],colors=garmentColors(item),name=fold([item.name,item.notes].join(' ')),clues=garmentOutfitClues(item);
  let score=(p.category[item.category]??0)+(item.style===style?16:(styleName(item.style)?-3:0));
  if(p.positive.test(name))score+=7;if(p.negative.test(name))score-=8;
+ if(style==='casual'&&(clues.casualOuter||clues.casualShoes||clues.denim||clues.sport))score+=5;
+ if(style==='vintage'&&clues.retro)score+=9;
+ if(style==='elegant'&&(clues.tailored||clues.formal||clues.formalShoes))score+=7;
  if(colors.length)score+=colors.reduce((sum,c)=>sum+(p.colors.includes(c)?2:neutralColors.has(c)?1:-1),0)/colors.length;
  if(item.favorite)score+=.6;
  if(season){
@@ -358,7 +408,7 @@ function recommendationPair(a,b){
 }
 function recommendOutfits(items,style,season=''){
  if(!styleProfiles[style])return [];
- const available=items.filter(x=>x&&x.id&&(!season||garmentSeasons(x).includes(season)));
+ const available=items.filter(x=>x&&x.id&&fitsOutfitStyle(x,style)&&(!season||garmentSeasons(x).includes(season)));
  let beam=[{items:[],score:0,common:seasonList.slice(),missing:[]}];
  for(const role of recommendationRoles){
   const pool=available.filter(x=>role.categories.includes(x.category)).map(item=>({item,score:recommendationItemScore(item,style,season),seasons:garmentSeasons(item)}));
@@ -380,7 +430,7 @@ function recommendOutfits(items,style,season=''){
  }
  const unique=new Set(),results=[];
  for(const p of beam){
-  if(!p.items.length)continue;
+  if(!p.items.some(x=>recommendationRoles.slice(0,2).some(r=>r.categories.includes(x.category))))continue;
   const key=p.items.map(x=>x.id).sort().join('|');if(unique.has(key))continue;unique.add(key);
   results.push(p);
  }
@@ -412,9 +462,9 @@ function refreshSuggestions(){
 function renderSuggestion(){
  const target=$('#suggestResult'),result=suggestionResults[suggestionIndex];
  if(!target)return;
- if(!result){target.innerHTML=empty('No hi ha prou peces','Afig roba de diferents categories o tria una altra temporada.','Afegir peça','add');return}
+ if(!result){target.innerHTML=empty('No hi ha peces compatibles','Afig peces que encaixen amb l’estil triat o canvia l’estil o la temporada.','Afegir peça','add');return}
  let flags=[];
- if(result.missing.length)flags.push('Per a completar el conjunt falta: '+result.missing.join(', ')+'.');
+ if(result.missing.length)flags.push('No hi ha peces compatibles d’estes categories: '+result.missing.join(', ')+'.');
  if(!result.common.length&&result.items.length>1)flags.push('Les peces no compartixen una mateixa temporada.');
  const matched=result.items.filter(x=>x.style===suggestionStyle).length;
  if(!matched)flags.push('Proposta basada en categories, colors i descripcions; no hi ha peces etiquetades amb este estil en la selecció.');
@@ -463,7 +513,7 @@ function extraStats(){
  const colors=countSorted(state.items.flatMap(x=>[...new Set(garmentColors(x))])),brands=countSorted(state.items.map(x=>x.brand)),priced=state.items.filter(x=>x.price!==''&&x.price!=null).sort((a,b)=>Number(b.price)-Number(a.price));let x=priced[0];
  return '<div class="box statBox"><h2>Colors predominants</h2>'+(colors.length?colors.slice(0,8).map(([n,count])=>{let sw=palette.find(([k])=>k===n);return '<div class="statLine">'+(sw?'<i class="miniSwatch" style="--swatch:'+sw[1]+'"></i>':'')+'<span>'+e(tr(n))+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+Math.min(100,count/Math.max(1,state.items.length)*100)+'%"></i></div>'}).join(''):'<p class="muted">Sense colors registrats.</p>')+'</div><div class="box statBox"><h2>Marques més presents</h2>'+(brands.length?brands.slice(0,5).map(([n,count])=>'<div class="statLine"><span>'+e(n)+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+count/Math.max(1,state.items.length)*100+'%"></i></div>').join(''):'<p class="muted">Sense marques registrades.</p>')+'</div>'+(x?'<div class="box statBox"><h2>Peça de més valor</h2><button class="valuable" data-detail="'+e(x.id)+'"><div class="photo">'+photoHtml(x)+'</div><span><strong>'+e(x.name)+'</strong><b>'+e(money(x.price))+'</b></span></button></div>':'')
 }
-function profile(){const total=state.items.reduce((s,x)=>s+Number(x.price||0),0);let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+themes.map(([k,n,a,b,c])=>'<button type="button" data-palette="'+k+'" class="themeCard" aria-pressed="'+(prefs.palette===k)+'"><span class="themePreview" style="--a:'+a+';--b:'+b+';--c:'+c+'"><i></i><i></i></span><strong>'+n+'</strong></button>').join('')+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><p class="muted">Despesa registrada</p><h1>'+money(total)+'</h1></div><div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box"><h2 style="margin-top:0">Fons de les fotos</h2><p class="muted">Detecta les peces amb IA. Les fotos es processen en este dispositiu i es conserva la imatge original. Cal Internet per a descarregar el model.</p><button class="primary wide" id="cleanExisting">Llevar fons de fotos existents</button></div><div class="box versionBox"><p class="muted">MyWardrobe · Versió 2.12.1</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#cleanExisting').onclick=cleanExisting;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
+function profile(){const total=state.items.reduce((s,x)=>s+Number(x.price||0),0);let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+themes.map(([k,n,a,b,c])=>'<button type="button" data-palette="'+k+'" class="themeCard" aria-pressed="'+(prefs.palette===k)+'"><span class="themePreview" style="--a:'+a+';--b:'+b+';--c:'+c+'"><i></i><i></i></span><strong>'+n+'</strong></button>').join('')+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><p class="muted">Despesa registrada</p><h1>'+money(total)+'</h1></div><div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box"><h2 style="margin-top:0">Fons de les fotos</h2><p class="muted">Detecta les peces amb IA. Les fotos es processen en este dispositiu i es conserva la imatge original. Cal Internet per a descarregar el model.</p><button class="primary wide" id="cleanExisting">Llevar fons de fotos existents</button></div><div class="box versionBox"><p class="muted">MyWardrobe · Versió 2.12.2</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#cleanExisting').onclick=cleanExisting;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
 function exportData(){let blob=new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mywardrobe-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function validateImport(x){if(x.version!==1||!Array.isArray(x.items)||!Array.isArray(x.outfits))throw Error();let keys=new Set();for(let i of x.items){if(!i||typeof i.id!=='string'||keys.has(i.id)||typeof i.name!=='string'||!cats.includes(i.category)||!validStoredSeason(i.season)||typeof i.favorite!=='boolean'||(i.photo!==''&&!safePhoto(i.photo))||(i.originalPhoto!==undefined&&i.originalPhoto!==''&&!safePhoto(i.originalPhoto))||!(i.price===''||typeof i.price==='number'&&Number.isFinite(i.price)&&i.price>=0))throw Error();keys.add(i.id)}let outfitKeys=new Set();for(let o of x.outfits){if(!o||typeof o.id!=='string'||outfitKeys.has(o.id)||typeof o.name!=='string'||!Array.isArray(o.items)||!o.items.every(k=>keys.has(k)))throw Error();outfitKeys.add(o.id)}return {items:x.items,outfits:x.outfits.map(o=>({...o,...(Array.isArray(o.layout)?{layout:arrangement(o.items.map(k=>x.items.find(i=>i.id===k)).filter(Boolean),o.layout)}:{})}))}}
 async function importData(ev){const f=ev.target.files[0];if(!f)return;try{const next=validateImport(JSON.parse(await f.text()));if(confirm('Vols restaurar la còpia i substituir totes les dades actuals?')&&await update(next,'Còpia restaurada'))render()}catch{toast('La còpia no és vàlida')}finally{ev.target.value=''}}
