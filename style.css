@@ -253,3 +253,15 @@ nav button.add svg{background:var(--accent);border-radius:12px;width:36px;height
 #appearanceDialog .themeGrid{margin-bottom:20px}
 #appearanceDialog .themeCard{min-height:88px}
 #appearanceDialog .appearanceDone{margin:0;width:100%;min-height:44px}
+
+/* Hanger editor: native dialog, checkerboard transparency, local canvas. */
+#hangerDialog{padding:0;margin:auto;width:calc(100% - 24px);max-width:530px;max-height:calc(100dvh - 26px);border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:auto;color:var(--ink)}
+.hangerHead{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--line)}
+.hangerHead h2{font:400 27px var(--editorialSerif);margin:0}.hangerHead .iconBtn{font-size:25px;line-height:1}
+.hangerBody{padding:12px 14px 16px}.hangerBody #hangerStatus{font-size:12px;min-height:2.5em;margin:0 0 9px}
+.hangerCanvasWrap{display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:var(--soft)}
+#hangerCanvas{display:block;max-width:100%;width:auto;height:auto;max-height:39dvh;touch-action:none;background-color:#f7f6f1;background-image:conic-gradient(#dbd9d2 25%,#f7f6f1 0 50%,#dbd9d2 0 75%,#f7f6f1 0);background-size:18px 18px;cursor:crosshair}
+.hangerTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}.hangerTools.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hangerTools button{min-width:0;min-height:40px;padding:8px 4px;font-size:12px}.hangerTools button[aria-pressed=true]{border:2px solid var(--accent);background:var(--soft);color:var(--accent);font-weight:600}
+#hangerSizeLabel{gap:4px}#hangerSize{padding:0;border:0;height:26px;accent-color:var(--accent)}
+#hangerApply:disabled,#hangerUndo:disabled{opacity:.5}
