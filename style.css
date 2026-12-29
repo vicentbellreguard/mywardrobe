@@ -326,10 +326,10 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 .siteSignature .designerCredit{font:italic 400 28px/1.15 var(--editorialSerif);margin:0 0 11px;color:var(--accent);letter-spacing:-.2px}
 .siteSignature .signatureOrigin{font-size:9px;text-transform:uppercase;letter-spacing:1.65px;margin:0 0 9px}
 .siteSignature p:last-child{font-size:10px;color:var(--muted)}
-/* Show the unchanged installed icon for at least two seconds once ready. */
+/* Show the unchanged installed icon for at least three seconds once ready. */
 .launchScreen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#43533e;color:#f2efe4;opacity:1;transition:opacity .32s ease,visibility .32s;isolation:isolate}
 .launchIdentity{display:flex;flex-direction:column;align-items:center;gap:22px;animation:heritageDetail .22s ease-out}
-.launchIdentity img{width:128px;height:128px;object-fit:contain;border-radius:26px;box-shadow:0 8px 26px #15211338}
+.launchIdentity img{width:clamp(168px,52vw,216px);height:auto;aspect-ratio:1;object-fit:contain;border-radius:21%;box-shadow:0 8px 26px #15211338}
 .launchIdentity .brand{font:400 clamp(35px,11vw,49px)/1.05 var(--editorialSerif);letter-spacing:-2px;white-space:nowrap}
 .launchCredit{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));font-size:10px;letter-spacing:2px;text-transform:uppercase}
 .launchScreen.finished{opacity:0;visibility:hidden;pointer-events:none}
