@@ -335,3 +335,9 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 .launchScreen.finished{opacity:0;visibility:hidden;pointer-events:none}
 @media(max-width:350px){.item .meta strong{font-size:17px}.siteSignature{padding-inline:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Editorial flat lay: same light photographic backdrop in every appearance. */
+.autoBoard{background:#eeede9;border-radius:4px}
+.autoOutfitCanvas{display:block;width:100%;height:auto}
+
+.foldChoice{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:44px;font-size:13px;border-bottom:1px solid var(--line);margin:0 0 10px}.foldChoice input{width:20px;height:20px;flex-shrink:0;accent-color:var(--accent);margin:0}.foldChoice small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:3px}
