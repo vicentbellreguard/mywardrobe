@@ -106,8 +106,6 @@ main{padding-bottom:18px;min-height:calc(65vh - 60px)}
 .autoOutfitCanvas{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
 .autoBoardLoading{position:absolute;inset:auto 0 0;background:var(--paper);color:var(--muted);padding:10px;text-align:center;font-size:12px}
 .outfitCard .actions button:disabled{opacity:.5;cursor:wait}
-#outfitForm .outfitChoices{max-height:350px;overflow:auto;padding:3px;scrollbar-width:thin}
-#outfitForm .outfitPick .photo{object-fit:contain}
 
 /* Classic Editorial — MyWardrobe 2.6. Locally hosted open fonts. */
 @font-face{font-family:Bodoni;src:url('./bodoni-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
@@ -341,3 +339,31 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 .autoOutfitCanvas{display:block;width:100%;height:auto}
 
 .foldChoice{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:44px;font-size:13px;border-bottom:1px solid var(--line);margin:0 0 10px}.foldChoice input{width:20px;height:20px;flex-shrink:0;accent-color:var(--accent);margin:0}.foldChoice small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:3px}
+
+/* 2.13.5 — full-size, non-shrinking outfit selector cards. */
+#outfitForm .outfitChoices{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;
+ align-content:start;align-items:stretch;gap:10px;padding:3px;
+ max-height:480px;max-height:min(480px,58dvh);overflow-y:auto;overflow-x:hidden;
+ scrollbar-width:thin;min-width:0;
+}
+#outfitForm .outfitPick{
+ display:flex;flex-direction:column;align-items:stretch;gap:5px;
+ min-width:0;min-height:max-content;padding:5px;
+}
+#outfitForm .outfitPick .photo{
+ position:relative;display:grid;place-items:center;flex:none;
+ width:100%;height:auto;aspect-ratio:4/4.5;overflow:hidden;
+}
+#outfitForm .outfitPick .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#outfitForm .outfitPick>span{
+ flex:none;display:block;padding:4px 3px 5px;
+ min-width:0;line-height:1.35;font-size:12px;
+ white-space:normal;overflow-wrap:anywhere;overflow:visible;
+}
+#outfitForm .outfitPick>input{
+ top:9px;right:9px;width:25px;height:25px;margin:0;padding:0;
+}
+#outfitForm .outfitPick:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+#outfitForm .outfitPickerHint{font-size:12px;margin:0}
+@media(min-width:650px){#outfitForm .outfitChoices{grid-template-columns:repeat(3,minmax(0,1fr));max-height:510px}}
