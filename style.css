@@ -459,3 +459,36 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 /* Logo and swatches precede their associated text in catalogue cards. */
 .item .compactMeta .specSize{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;min-width:0}
 :root[data-columns="3"] .catalogGrid .compactMeta .specSize{gap:3px}
+
+/* 2.14.7 — grouped outfit builder, horizontally scrollable wardrobe rails. */
+#outfitForm{min-width:0}
+#outfitForm .pickerPreview{min-width:0}
+#outfitForm .pickerPreview .outfitHeading{margin:8px 0 12px}
+#outfitForm #outfitPreview{height:clamp(210px,58vw,340px);min-width:0;border-radius:8px;overflow:hidden;background:var(--soft)}
+#outfitForm #outfitPreview .autoBoard,#outfitForm #outfitPreview .outfitBoard{height:100%;margin:0;display:grid;place-items:center;min-height:0}
+#outfitForm #outfitPreview canvas{width:100%;height:100%;object-fit:contain;min-height:0}
+#outfitForm .pickerPreview .foldChoice{margin-bottom:0}
+#outfitForm .outfitPickerGroups{display:grid;gap:22px;min-width:0}
+#outfitForm .outfitPickerGroup{min-width:0;border-top:1px solid var(--line);padding-top:17px}
+#outfitForm .pickerGroupHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#outfitForm .pickerGroupHead h3{font:400 25px/1.15 var(--editorialSerif,Georgia,serif);margin:0 0 5px}
+#outfitForm .pickerGroupCount{font-size:11px}
+#outfitForm .pickerClear{flex:none;padding:7px 10px;min-height:38px;border:1px solid var(--line);background:var(--paper);border-radius:8px;font-size:12px}
+#outfitForm .pickerClear:disabled{opacity:.42;cursor:default}
+#outfitForm .pickerFilter{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:12px;color:var(--muted)}
+#outfitForm .pickerFilter select{flex:1;min-width:0;max-width:230px;padding:8px 10px;font-size:14px;min-height:38px}
+#outfitForm .pickerRail{display:flex;align-items:stretch;gap:10px;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;padding:3px 3px 7px;overscroll-behavior-x:contain}
+#outfitForm .pickerRail .carouselPick{flex:0 0 clamp(112px,39vw,154px);scroll-snap-align:start;min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;outline-offset:-2px;border-radius:7px}
+#outfitForm .pickerRail .carouselPick[hidden]{display:none!important}
+#outfitForm .pickerRail .carouselPick .photo{aspect-ratio:4/4.5;flex:none}
+#outfitForm .pickerRail .carouselPick .outfitPickName{font-size:12px;line-height:1.3;padding:3px 3px 0;white-space:normal;overflow-wrap:anywhere}
+#outfitForm .pickerRail .carouselPick .outfitBrand{flex-direction:row;align-items:center;gap:4px;white-space:normal;padding:0 3px 3px;font-size:10px}
+#outfitForm .pickerRail .carouselPick .brandMark{width:22px;height:22px}
+#outfitForm .pickerRail .carouselPick input{width:23px;height:23px}
+#outfitForm .pickerRailFooter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;font-size:12px}
+#outfitForm .pickerArrows{display:flex;gap:6px}
+#outfitForm .pickerArrows button{width:37px;height:37px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--paper);font:26px/1 Georgia,serif}
+#outfitForm .pickerArrows button:disabled{opacity:.35;cursor:default}
+#outfitForm .pickerEmpty{font-size:13px;padding:10px 0 4px}
+#outfitForm .pickerPreview{scroll-margin-top:120px}
+#outfitForm #outfitPreview .autoBoard{grid-template-rows:minmax(0,1fr)}
