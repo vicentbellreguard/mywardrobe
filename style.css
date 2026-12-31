@@ -368,7 +368,7 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 #outfitForm .outfitPickerHint{font-size:12px;margin:0}
 @media(min-width:650px){#outfitForm .outfitChoices{grid-template-columns:repeat(3,minmax(0,1fr));max-height:510px}}
 
-/* 2.14.2 — brand name then mark, with the white matte blended into the surface. */
+/* 2.14.3 — brand name then mark, with the white matte blended into the surface. */
 .brandLine{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .brandName{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brandMark{display:none!important;flex:none;width:34px;height:34px;object-fit:contain;object-position:center;background:transparent;border:0;border-radius:0;padding:0;mix-blend-mode:multiply}
@@ -442,10 +442,13 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 .item .compactMeta .cardLabel .brandName{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .compactMeta .cardLabel .brandMark,.item .compactMeta .cardLabel .brandMark[data-built-in]{width:auto;max-width:29px;height:20px;flex-shrink:0;object-fit:contain;object-position:center}
 .item .meta.compactMeta .pieceName{font-weight:400;line-height:1.15;min-height:1.15em;overflow:hidden;display:block;white-space:nowrap;text-overflow:ellipsis}
-.item .compactMeta .cardSpecs{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;min-height:17px}
+.item .compactMeta .cardSpecs{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:wrap;min-height:17px}
 .item .compactMeta .cardSpecs.noSize{justify-content:flex-start}
 .item .compactMeta .cardSpecs small{flex:0 0 auto;margin:0;color:var(--muted)}
-.item .compactMeta .cardSpecs .cardColors{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:100%;margin:0;gap:4px}
+.item .compactMeta .cardSpecs .cardColors{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;min-width:0;max-width:100%;margin:0;gap:4px}
+.item .compactMeta .specColors{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.item .compactMeta .specSeparator{color:var(--muted);font-size:11px;line-height:1;flex:none}
+:root[data-columns="3"] .catalogGrid .compactMeta .specColors{gap:3px}
 .item .compactMeta .cardSpecs .miniSwatch{width:11px;height:11px}
 :root[data-columns="3"] .catalogGrid .item .meta.compactMeta{grid-template-rows:18px auto minmax(15px,auto);gap:3px;padding-top:6px}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardLabel.brandLine{height:18px;gap:3px}
