@@ -368,7 +368,7 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 #outfitForm .outfitPickerHint{font-size:12px;margin:0}
 @media(min-width:650px){#outfitForm .outfitChoices{grid-template-columns:repeat(3,minmax(0,1fr));max-height:510px}}
 
-/* 2.14.3 — brand name then mark, with the white matte blended into the surface. */
+/* 2.14.4 — brand name then mark, with the white matte blended into the surface. */
 .brandLine{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .brandName{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brandMark{display:none!important;flex:none;width:34px;height:34px;object-fit:contain;object-position:center;background:transparent;border:0;border-radius:0;padding:0;mix-blend-mode:multiply}
@@ -455,3 +455,7 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardLabel .brandMark,:root[data-columns="3"] .catalogGrid .compactMeta .cardLabel .brandMark[data-built-in]{height:16px;max-width:22px}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardSpecs{gap:3px;min-height:15px}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardSpecs .miniSwatch{width:9px;height:9px}
+
+/* Logo and swatches precede their associated text in catalogue cards. */
+.item .compactMeta .specSize{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;min-width:0}
+:root[data-columns="3"] .catalogGrid .compactMeta .specSize{gap:3px}
