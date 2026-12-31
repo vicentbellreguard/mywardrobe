@@ -455,7 +455,7 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardSpecs{gap:3px;min-height:15px}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardSpecs .miniSwatch{width:9px;height:9px}
 
-/* Logo and swatches precede their associated text in catalogue cards. */
+/* Logo precedes brand; size precedes colour swatches in catalogue cards. */
 .item .compactMeta .specSize{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;min-width:0}
 :root[data-columns="3"] .catalogGrid .compactMeta .specSize{gap:3px}
 
