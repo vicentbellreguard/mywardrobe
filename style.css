@@ -368,27 +368,32 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 #outfitForm .outfitPickerHint{font-size:12px;margin:0}
 @media(min-width:650px){#outfitForm .outfitChoices{grid-template-columns:repeat(3,minmax(0,1fr));max-height:510px}}
 
-/* 2.13.6 — brand marks in the catalogue, garment details and outfit selector. */
-.brandLine{display:flex;align-items:center;gap:7px;min-width:0}
-.brandName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brandMark{display:none!important;flex:none;width:30px;height:30px;object-fit:contain;object-position:center;background:#fff;border:1px solid #e6e3dc;border-radius:4px;padding:3px}
+/* 2.13.7 — brand name then mark, with the white matte blended into the surface. */
+.brandLine{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.brandName{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brandMark{display:none!important;flex:none;width:34px;height:34px;object-fit:contain;object-position:center;background:transparent;border:0;border-radius:0;padding:0;mix-blend-mode:multiply}
 .brandMark.isReady{display:block!important}
-.item .meta .cardLabel.brandLine{display:flex;gap:6px;min-height:30px}
-.item .meta .cardLabel .brandMark{width:28px;height:28px}
-:root[data-columns="3"] .catalogGrid .cardLabel.brandLine{gap:4px}
-:root[data-columns="3"] .catalogGrid .cardLabel .brandMark{width:23px;height:23px;padding:2px}
-.detailMeta strong>.brandLine{display:flex;justify-content:flex-end;align-items:center;gap:8px;color:var(--ink)}
-.detailMeta .brandLine .brandMark{width:49px;height:37px;padding:4px}
+.item .meta .cardLabel.brandLine{display:flex;gap:4px;min-height:0;align-items:flex-start}
+.item .meta .cardLabel .brandMark{width:34px;height:34px}
+:root[data-columns="3"] .catalogGrid .cardLabel.brandLine{gap:3px}
+:root[data-columns="3"] .catalogGrid .cardLabel .brandMark{width:27px;height:27px}
+.detailMeta strong>.brandLine{display:flex;align-items:flex-end;gap:6px;color:var(--ink)}
+.detailMeta .brandLine .brandMark{width:54px;height:40px}
 .detailMeta .brandLine .brandName{color:inherit;white-space:normal;text-align:right}
-#outfitForm .outfitPick>span.outfitBrand{display:flex;align-items:center;gap:5px;font-weight:400;font-size:10px;color:var(--muted);padding:0 3px 4px;line-height:1.2}
-#outfitForm .outfitBrand .brandMark{width:23px;height:23px;padding:2px}
+#outfitForm .outfitPick>span.outfitBrand{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-weight:400;font-size:10px;color:var(--muted);padding:0 3px 4px;line-height:1.2}
+#outfitForm .outfitBrand .brandMark{width:26px;height:26px}
+/* White-backed black marks become light monochrome marks in dark mode. */
+:root[data-theme=dark] .brandMark{filter:grayscale(1) invert(1);mix-blend-mode:screen}
+@media(prefers-color-scheme:dark){
+ :root[data-theme=system] .brandMark{filter:grayscale(1) invert(1);mix-blend-mode:screen}
+}
 .brandLogoEditor{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--paper);min-width:0}
 .brandLogoHeader{display:flex;align-items:center;gap:12px}
 .brandLogoHeader>div{flex:1;min-width:0}
 .brandLogoHeader strong{font-size:13px;font-weight:600}
 .brandLogoHeader p{font-size:12px;margin:4px 0 0}
 #brandLogoPreview:empty{display:none}
-#brandLogoPreview .brandMark{width:64px;height:64px;padding:6px}
+#brandLogoPreview .brandMark{width:64px;height:64px;padding:0}
 .brandLogoActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .brandLogoActions .secondary{font-size:12px;min-height:44px;padding:10px 12px}
 .brandLogoUpload{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
