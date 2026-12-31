@@ -437,11 +437,10 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 #precisionDialog input[type=range]{accent-color:var(--accent)}
 
 /* Compact catalogue captions; the garment photo remains the focus. */
-.item .meta.compactMeta{display:grid;grid-template-rows:23px minmax(17px,auto) auto;gap:4px;padding-top:8px;align-content:start}
+.item .meta.compactMeta{display:grid;grid-template-rows:23px minmax(17px,auto);gap:4px;padding-top:8px;align-content:start}
 .item .compactMeta .cardLabel.brandLine{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;min-height:0;height:23px}
 .item .compactMeta .cardLabel .brandName{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .compactMeta .cardLabel .brandMark,.item .compactMeta .cardLabel .brandMark[data-built-in]{width:auto;max-width:29px;height:20px;flex-shrink:0;object-fit:contain;object-position:center}
-.item .meta.compactMeta .pieceName{font-weight:400;line-height:1.15;min-height:1.15em;overflow:hidden;display:block;white-space:nowrap;text-overflow:ellipsis}
 .item .compactMeta .cardSpecs{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:wrap;min-height:17px}
 .item .compactMeta .cardSpecs.noSize{justify-content:flex-start}
 .item .compactMeta .cardSpecs small{flex:0 0 auto;margin:0;color:var(--muted)}
@@ -450,7 +449,7 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 .item .compactMeta .specSeparator{color:var(--muted);font-size:11px;line-height:1;flex:none}
 :root[data-columns="3"] .catalogGrid .compactMeta .specColors{gap:3px}
 .item .compactMeta .cardSpecs .miniSwatch{width:11px;height:11px}
-:root[data-columns="3"] .catalogGrid .item .meta.compactMeta{grid-template-rows:18px minmax(15px,auto) auto;gap:3px;padding-top:6px}
+:root[data-columns="3"] .catalogGrid .item .meta.compactMeta{grid-template-rows:18px minmax(15px,auto);gap:3px;padding-top:6px}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardLabel.brandLine{height:18px;gap:3px}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardLabel .brandMark,:root[data-columns="3"] .catalogGrid .compactMeta .cardLabel .brandMark[data-built-in]{height:16px;max-width:22px}
 :root[data-columns="3"] .catalogGrid .compactMeta .cardSpecs{gap:3px;min-height:15px}
