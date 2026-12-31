@@ -914,7 +914,7 @@ const flatlayRoles=[
  ['accessory',['Accesorios','Otros']]
 ];
 function flatlayRole(item){return flatlayRoles.find(([,cats])=>cats.includes(item.category))?.[0]||'accessory'}
-function automaticLayout(items,foldedOuter=false){
+function automaticLayout(items,doFold=false){
  const width=960,pad=34,gap=24,slots=[],primary={},extra=[];
  for(const item of items){const role=flatlayRole(item);if(!primary[role])primary[role]=item;else extra.push(item)}
  const add=(item,x,y,w,h,angle=0)=>{if(item)slots.push({item,x,y,w,h,angle})};
@@ -922,19 +922,18 @@ function automaticLayout(items,foldedOuter=false){
  const major=[bottom,top,outer,shoes].filter(Boolean);
  let height=660;
  if(bottom&&top&&outer&&shoes){
-  // The reference composition: trousers left, top centre, jacket and shoes right.
-  if(foldedOuter){
-   add(bottom,34,132,235,486);
-   add(top,294,260,288,358);
-   add(outer,370,26,550,218,12);
-   add(shoes,604,320,322,298,-3);
-   add(accessory,82,24,142,92);
-  }else{
-   add(bottom,34,60,220,560);
-   add(top,276,accessory?196:132,292,accessory?424:488);
-   add(outer,590,26,336,355,10);
-   add(shoes,590,404,336,216,-3);
-   add(accessory,292,34,155,140);
+  // Editorial two-by-two: top layers together, trousers and footwear below.
+  // The same arrangement is used in both modes; folding only changes row height.
+  const col=(width-2*pad-gap)/2, rowOne=doFold?368:418, rowTwo=doFold?340:460;
+  const second=pad+rowOne+gap;
+  add(top,pad,pad,col,rowOne);
+  add(outer,pad+col+gap,pad,col,rowOne);
+  add(bottom,pad,second,col,rowTwo);
+  add(shoes,pad+col+gap+col*.09,second+rowTwo*.10,col*.82,rowTwo*.80);
+  height=second+rowTwo+pad;
+  if(accessory){
+   add(accessory,(width-240)/2,height,240,172);
+   height+=196;
   }
  }else if(bottom&&top&&shoes&&!outer&&accessory){
   add(bottom,34,50,235,570);
@@ -1046,7 +1045,8 @@ function foldFrontTexture(src,x,y,w,h,kind){
 }
 function virtualFold(item,img,crop){
  const role=flatlayRole(item);
- if(!['top','outer','bottom'].includes(role)||!safePhoto(item.photo))return null;
+ // A blazer or coat needs a genuine new view of its folds. Keep it intact.
+ if(!['top','bottom'].includes(role)||!safePhoto(item.photo))return null;
  let input={img,crop};if(!crop.transparent){input=foldOpaqueCutout(img,crop);if(!input)return null}
  const b=input.crop,ratio=Math.min(1,580/Math.max(b.w,b.h)),c=foldCanvas(b.w*ratio,b.h*ratio),w=c.width,h=c.height;
  c.getContext('2d',{willReadFrequently:true}).drawImage(input.img,b.x,b.y,b.w,b.h,0,0,w,h);
@@ -1059,10 +1059,12 @@ function virtualFold(item,img,crop){
   let split=0;for(let k=0;k<8;k++){const rs=m.runs(Math.round(h*(.55+k*.045))).filter(([l,r])=>r-l>w*.10);if(rs.length===2&&rs[0][1]<w*.60&&rs[1][0]>w*.40)split++}
   if(split<3)return null;
   const left=m.central(Math.round(h*.13));if(!left)return null;
-  const middle=Math.round((left[0]+left[1])/2);
-  const x=Math.max(0,Math.floor(left[0]-w*.04)),right=Math.min(w,Math.floor(middle-w*.025));
-  const cutH=Math.round(h*.46);
-  if(right-x<w*.28||cutH<75)return null;
+  const span=left[1]-left[0]+1;
+  const x=Math.max(0,Math.floor(left[0]-w*.025)),right=Math.min(w,Math.ceil(left[0]+span*.60));
+  // Compact folded trousers: preserve the waistband and pocket, not a narrow strip.
+  const cutH=Math.round(Math.min(h*.30,Math.max(h*.24,(right-x)*1.42)));
+  if(right-x<w*.48||cutH<65)return null;
+  const hem=m.central(Math.min(h-1,cutH-3));if(!hem||hem[0]>x+w*.1||hem[1]<right-w*.1)return null;
   result=foldFrontTexture(c,x,0,right-x,cutH,'bottom');
  }else{
   // Locate the torso using the central connected silhouette across multiple rows.
@@ -1087,17 +1089,13 @@ function virtualFold(item,img,crop){
  return {img:result,crop:{...out,transparent:true},folded:true};
 }
 function outfitPieceForBoard(item,img,crop,doFold){
- if(doFold){try{const folded=virtualFold(item,img,crop);if(folded)return folded;if(!crop.transparent){const cut=foldOpaqueCutout(img,crop);if(cut)return {...cut,folded:false}}}catch{}}
+ try{if(doFold){const folded=virtualFold(item,img,crop);if(folded)return folded}if(!crop.transparent){const cut=foldOpaqueCutout(img,crop);if(cut)return {...cut,folded:false}}}catch{}
  return {img,crop,folded:false};
 }
 
 async function drawAutomaticOutfit(canvas,items,doFold=true){
- // Detect the aspect ratio of the actual outer layer, so a folded garment and a
- // hanging garment get different slots without pretending to fold the garment.
- const outer=items.find(item=>flatlayRole(item)==='outer');let prepared=null;
- if(outer){try{const img=await outfitImage(outer);prepared=outfitPieceForBoard(outer,img,getOutfitCrop(img),doFold)}catch{}}
  if(!canvas.isConnected)return false;
- const folded=Boolean(prepared&&(prepared.folded||prepared.crop.w/prepared.crop.h>1.18)),layout=automaticLayout(items,folded);let foldedCount=0;
+ const layout=automaticLayout(items,doFold);let foldedCount=0;
  const factor=Math.min(1,4096/layout.height);
  canvas.width=Math.round(layout.width*factor);canvas.height=Math.round(layout.height*factor);
  const ctx=canvas.getContext('2d');ctx.scale(canvas.width/layout.width,canvas.height/layout.height);
@@ -1108,15 +1106,15 @@ async function drawAutomaticOutfit(canvas,items,doFold=true){
  for(const box of layout.slots){
   if(!canvas.isConnected)return false;
   try{
-   let piece=prepared&&box.item===outer?prepared:null;
-   if(!piece){const source=await outfitImage(box.item);if(!canvas.isConnected)return false;piece=outfitPieceForBoard(box.item,source,getOutfitCrop(source),doFold)}
+   const source=await outfitImage(box.item);if(!canvas.isConnected)return false;
+   const piece=outfitPieceForBoard(box.item,source,getOutfitCrop(source),doFold);
    const {img,crop}=piece;if(piece.folded)foldedCount++;
    const fit=flatlayFit(box,crop);
+   if(piece.folded&&flatlayRole(box.item)==='top'){fit.w*=.89;fit.h*=.89}
    ctx.save();try{ctx.translate(box.x+box.w/2,box.y+box.h/2);ctx.rotate(fit.radians);
    if(crop.transparent){ctx.shadowColor='rgba(35,32,28,.23)';ctx.shadowBlur=9*factor;ctx.shadowOffsetX=3*factor;ctx.shadowOffsetY=6*factor}
    ctx.drawImage(img,crop.x,crop.y,crop.w,crop.h,-fit.w/2,-fit.h/2,fit.w,fit.h);
    }finally{ctx.restore()}
-   if(box.item===outer)prepared=null;
   }catch{
    ctx.fillStyle='#485744';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(tr(box.item.category),box.x+box.w/2,box.y+box.h/2,box.w-10);
   }
@@ -1296,7 +1294,7 @@ function renderSuggestion(){
  '<div class="suggestPieces">'+result.items.map(x=>'<div class="suggestPiece"><div class="photo">'+photoHtml(x)+'</div><div><strong>'+e(x.name)+'</strong><small>'+e(tr(x.category))+'</small></div></div>').join('')+'</div>'+
  (flags.length?'<p class="suggestNote muted">'+flags.map(e).join(' ')+'</p>':'')+
  '<form id="suggestSave"><label>Nom del conjunt<input name="name" maxlength="100" required value="Conjunt '+e(styleName(suggestionStyle))+'"></label><button class="primary wide" type="submit">Guardar conjunt</button><div class="suggestActions"><button type="button" class="secondary wide" data-next-suggestion '+(suggestionResults.length<2?'disabled':'')+'>Una altra proposta</button><button type="button" class="secondary wide" data-custom-suggestion>Personalitzar</button></div></form>';
- const foldLabel=document.createElement('label');foldLabel.className='foldChoice';foldLabel.innerHTML='<input id="suggestFold" type="checkbox" checked><span>Plegat virtual <small>Simulació amb les fotos originals. Si no es pot plegar, es manté la peça.</small></span>';target.querySelector('.autoBoard').after(foldLabel);
+ const foldLabel=document.createElement('label');foldLabel.className='foldChoice';foldLabel.innerHTML='<input id="suggestFold" type="checkbox" checked><span>Plegat virtual <small>Simulació amb les fotos originals. Les jaquetes i les peces que no es poden plegar amb seguretat es mantenen senceres.</small></span>';target.querySelector('.autoBoard').after(foldLabel);
  const previewFold=$('#suggestFold');function refreshFold(){const board=target.querySelector('.autoBoard');board.outerHTML=autoBoard();mountAutoBoard(target.querySelector('.autoBoard'),result.items,previewFold.checked)}
  previewFold.onchange=refreshFold;mountAutoBoard(target.querySelector('.autoBoard'),result.items,previewFold.checked);
  $('#suggestSave').onsubmit=async ev=>{
@@ -1327,7 +1325,7 @@ function outfits(){
 }
 function outfitForm(){
  const o=outfitEditing==='draft'&&suggestDraft?suggestDraft:(state.outfits.find(x=>x.id===outfitEditing)||{name:'',items:[]});
- $('#app').innerHTML='<h1>'+(o.id?'Editar conjunt':'Nou conjunt')+'</h1><form id="outfitForm"><label>Nom del conjunt<input name="name" required maxlength="100" value="'+e(o.name)+'"></label><label>Col·lecció<select name="style">'+styleOptions(o.style||(!o.id?lookFilter:''))+'</select></label><h2 class="outfitHeading" id="outfitPickerTitle">Selecciona peces</h2>'+(state.items.length>4?'<p class="muted outfitPickerHint">Desplaça’t dins de la llista per a vore totes les peces.</p>':'')+'<div class="outfitChoices" role="group" aria-labelledby="outfitPickerTitle">'+state.items.map(x=>'<label class="outfitPick"><input type="checkbox" name="items" value="'+e(x.id)+'" '+(o.items.includes(x.id)?'checked':'')+'><div class="photo">'+photoHtml(x)+'</div><span class="outfitPickName">'+e(x.name)+'</span>'+(x.brand?brandLine(x.brand,'','outfitBrand'):'')+'</label>').join('')+'</div>'+(state.items.length?'':'<p class="muted">Primer afig peces a l’armari.</p>')+'<div class="sectionHead outfitHeading"><h2>Vista del conjunt</h2><span class="muted" id="selectedCount"></span></div><div id="outfitPreview"></div><label class="foldChoice"><input name="foldMode" type="checkbox" '+(o.foldMode!=='original'?'checked':'')+'><span>Plegat virtual <small>Simulació amb les fotos originals. Si no es pot plegar, es manté la peça.</small></span></label><button class="primary wide" type="submit">Guardar conjunt</button><button class="secondary wide" type="button" data-go="outfits">Cancel·lar</button></form>';
+ $('#app').innerHTML='<h1>'+(o.id?'Editar conjunt':'Nou conjunt')+'</h1><form id="outfitForm"><label>Nom del conjunt<input name="name" required maxlength="100" value="'+e(o.name)+'"></label><label>Col·lecció<select name="style">'+styleOptions(o.style||(!o.id?lookFilter:''))+'</select></label><h2 class="outfitHeading" id="outfitPickerTitle">Selecciona peces</h2>'+(state.items.length>4?'<p class="muted outfitPickerHint">Desplaça’t dins de la llista per a vore totes les peces.</p>':'')+'<div class="outfitChoices" role="group" aria-labelledby="outfitPickerTitle">'+state.items.map(x=>'<label class="outfitPick"><input type="checkbox" name="items" value="'+e(x.id)+'" '+(o.items.includes(x.id)?'checked':'')+'><div class="photo">'+photoHtml(x)+'</div><span class="outfitPickName">'+e(x.name)+'</span>'+(x.brand?brandLine(x.brand,'','outfitBrand'):'')+'</label>').join('')+'</div>'+(state.items.length?'':'<p class="muted">Primer afig peces a l’armari.</p>')+'<div class="sectionHead outfitHeading"><h2>Vista del conjunt</h2><span class="muted" id="selectedCount"></span></div><div id="outfitPreview"></div><label class="foldChoice"><input name="foldMode" type="checkbox" '+(o.foldMode!=='original'?'checked':'')+'><span>Plegat virtual <small>Simulació amb les fotos originals. Les jaquetes i les peces que no es poden plegar amb seguretat es mantenen senceres.</small></span></label><button class="primary wide" type="submit">Guardar conjunt</button><button class="secondary wide" type="button" data-go="outfits">Cancel·lar</button></form>';
  const form=$('#outfitForm');
  const selected=()=>[...form.querySelectorAll('input[name=items]:checked')].map(b=>state.items.find(x=>x.id===b.value)).filter(Boolean);
  function renderBoard(){const items=selected(),preview=$('#outfitPreview');$('#selectedCount').textContent=items.length+(items.length===1?' peça':' peces');preview.innerHTML=items.length?autoBoard():'<div class="outfitBoard"><p class="muted">Selecciona peces i es crearà el conjunt automàticament.</p></div>';if(items.length)mountAutoBoard(preview.querySelector('.autoBoard'),items,form.querySelector('[name=foldMode]').checked)}
@@ -1339,7 +1337,7 @@ function extraStats(){
  const colors=countSorted(state.items.flatMap(x=>[...new Set(garmentColors(x))])),brands=countSorted(state.items.map(x=>x.brand)),priced=state.items.filter(x=>x.price!==''&&x.price!=null).sort((a,b)=>Number(b.price)-Number(a.price));let x=priced[0];
  return '<div class="box statBox"><h2>Colors predominants</h2>'+(colors.length?colors.slice(0,8).map(([n,count])=>{let sw=palette.find(([k])=>k===n);return '<div class="statLine">'+(sw?'<i class="miniSwatch" style="--swatch:'+sw[1]+'"></i>':'')+'<span>'+e(tr(n))+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+Math.min(100,count/Math.max(1,state.items.length)*100)+'%"></i></div>'}).join(''):'<p class="muted">Sense colors registrats.</p>')+'</div><div class="box statBox"><h2>Marques més presents</h2>'+(brands.length?brands.slice(0,5).map(([n,count])=>'<div class="statLine"><span>'+e(n)+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+count/Math.max(1,state.items.length)*100+'%"></i></div>').join(''):'<p class="muted">Sense marques registrades.</p>')+'</div>'+(x?'<div class="box statBox"><h2>Peça de més valor</h2><button class="valuable" data-detail="'+e(x.id)+'"><div class="photo">'+photoHtml(x)+'</div><span><strong>'+e(x.name)+'</strong><b>'+e(money(x.price))+'</b></span></button></div>':'')
 }
-function profile(){const total=state.items.reduce((s,x)=>s+Number(x.price||0),0);let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+paletteButtons()+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><p class="muted">Despesa registrada</p><h1>'+money(total)+'</h1></div><div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box"><h2 style="margin-top:0">Fons de les fotos</h2><p class="muted">Detecta les peces amb IA. Les fotos es processen en este dispositiu i es conserva la imatge original. Cal Internet per a descarregar el model.</p><button class="primary wide" id="cleanExisting">Llevar fons de fotos existents</button></div><div class="box versionBox"><p class="muted">MyWardrobe · Heritage · Versió 2.14.5</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#cleanExisting').onclick=cleanExisting;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
+function profile(){const total=state.items.reduce((s,x)=>s+Number(x.price||0),0);let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+paletteButtons()+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><p class="muted">Despesa registrada</p><h1>'+money(total)+'</h1></div><div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box"><h2 style="margin-top:0">Fons de les fotos</h2><p class="muted">Detecta les peces amb IA. Les fotos es processen en este dispositiu i es conserva la imatge original. Cal Internet per a descarregar el model.</p><button class="primary wide" id="cleanExisting">Llevar fons de fotos existents</button></div><div class="box versionBox"><p class="muted">MyWardrobe · Heritage · Versió 2.14.6</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#cleanExisting').onclick=cleanExisting;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
 function exportData(){let blob=new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mywardrobe-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function validateImport(x){if(x.version!==1||!Array.isArray(x.items)||!Array.isArray(x.outfits))throw Error();let keys=new Set();for(let i of x.items){if(!i||typeof i.id!=='string'||keys.has(i.id)||typeof i.name!=='string'||!cats.includes(i.category)||!validStoredSeason(i.season)||typeof i.favorite!=='boolean'||(i.photo!==''&&!safePhoto(i.photo))||(i.originalPhoto!==undefined&&i.originalPhoto!==''&&!safePhoto(i.originalPhoto))||!(i.price===''||typeof i.price==='number'&&Number.isFinite(i.price)&&i.price>=0))throw Error();keys.add(i.id)}let outfitKeys=new Set();for(let o of x.outfits){if(!o||typeof o.id!=='string'||outfitKeys.has(o.id)||typeof o.name!=='string'||!Array.isArray(o.items)||!o.items.every(k=>keys.has(k)))throw Error();outfitKeys.add(o.id)}return {items:x.items,brandLogos:validBrandLogos(x.brandLogos),outfits:x.outfits.map(o=>({...o,...(Array.isArray(o.layout)?{layout:arrangement(o.items.map(k=>x.items.find(i=>i.id===k)).filter(Boolean),o.layout)}:{})}))}}
 async function importData(ev){const f=ev.target.files[0];if(!f)return;try{const next=validateImport(JSON.parse(await f.text()));if(confirm('Vols restaurar la còpia i substituir totes les dades actuals?')&&await update(next,'Còpia restaurada'))render()}catch{toast('La còpia no és vàlida')}finally{ev.target.value=''}}
