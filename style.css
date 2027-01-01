@@ -500,3 +500,31 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
   mix-blend-mode:screen;filter:grayscale(1) invert(1);
  }
 }
+
+/* 2.15.1 — compact, uniformly spaced garment detail rows. */
+.detailModal .detailMeta{margin-top:16px}
+.detailModal .detailMeta>div{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);
+ align-items:center;gap:12px;min-height:44px;padding:8px 0;
+}
+.detailModal .detailMeta>div>span,.detailModal .detailMeta>div>strong{
+ font-size:13px;line-height:1.35;margin:0;
+}
+.detailModal .detailMeta>div>strong{
+ min-width:0;justify-self:end;text-align:right;overflow-wrap:anywhere;max-width:100%;
+}
+.detailModal .detailMeta strong>.detailBrand{
+ display:flex;flex-direction:row;align-items:center;justify-content:flex-end;
+ gap:8px;max-width:100%;min-width:0;
+}
+.detailModal .detailMeta .detailBrand .brandMark{
+ width:38px;max-width:38px;height:26px;flex-shrink:0;
+ object-fit:contain;object-position:center;
+}
+.detailModal .detailMeta .detailBrand .brandName{
+ min-width:0;max-width:100%;font-size:13px;line-height:1.35;
+ white-space:normal;overflow-wrap:anywhere;text-align:right;
+}
+.detailModal .detailBody h2{margin:17px 0 8px}
+.detailModal .detailChips .detailChip{padding:7px 10px}
+.detailModal .detailActions{margin-top:19px}
