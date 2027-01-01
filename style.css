@@ -528,3 +528,14 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 .detailModal .detailBody h2{margin:17px 0 8px}
 .detailModal .detailChips .detailChip{padding:7px 10px}
 .detailModal .detailActions{margin-top:19px}
+
+/* 2.15.2 — natural image ratio in the detail view. Avoid a percentage-height
+   grid item (which can overflow its fixed-height track in mobile Safari). */
+.detailModal .detailHero.fullPhoto{
+ display:block;height:auto;min-height:0;
+}
+.detailModal .detailHero.fullPhoto>img{
+ display:block;width:100%;max-width:100%;height:auto;min-height:0;
+ max-height:65vh;max-height:65dvh;
+ object-fit:contain;object-position:center center;
+}
