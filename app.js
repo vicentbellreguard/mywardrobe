@@ -408,8 +408,8 @@ function bindAutoCollection(form,item){
  if(photo)analyseGarmentPhoto(form);
 }
 
-function add(){const x=state.items.find(i=>i.id===editing)||{};$('#app').innerHTML='<h1>'+(editing?'Editar peça':'Nova peça')+'</h1><p class="muted">Guarda els detalls de la teua roba.</p><form id="garmentForm"><div class="upload"><img class="preview '+(photo?'':'hidden')+'" id="preview" alt="Vista prèvia de la peça" src="'+(safePhoto(photo)||'')+'"><label>Foto de la peça<input id="photoFile" type="file" accept="image/*"></label><label class="space">O fes una foto<input id="cameraFile" type="file" accept="image/*" capture="environment"></label><button type="button" class="secondary wide space '+(photo?'':'hidden')+'" id="removePhoto">Traure foto</button><button type="button" class="secondary wide space '+(photo?'':'hidden')+'" id="cleanPhoto">Llevar fons amb IA</button><button type="button" class="secondary wide space '+(photo?'':'hidden')+'" id="precisionPhoto">Editor de fons amb IA</button><button type="button" class="secondary wide space '+(photo?'':'hidden')+'" id="cleanHanger">Llevar perxa</button><button type="button" class="secondary wide space '+(photoOriginal?'':'hidden')+'" id="restorePhoto">Recuperar foto original</button><p class="muted photoStatus" id="photoStatus" role="status">En afegir una foto, s’intenta llevar el fons automàticament. La primera vegada cal Internet.</p></div>'+field('Nom *','name',x)+'<label>Categoria<select name="category">'+opts(cats,x.category)+'</select></label><label>Col·lecció<select name="style">'+styleOptions(x.style??(!editing?styleFilter:''))+'</select></label><div class="autoCollectionInfo"><p class="muted" id="collectionStatus" role="status"></p><button class="textLink" type="button" id="detectCollection">Detectar automàticament</button></div><div class="fields">'+field('Marca','brand',x)+field('Talla','size',x)+'</div>'+brandLogoEditor()+colorFields(x)+seasonFields(x)+'<label>Notes<textarea name="notes" rows="3" maxlength="1000">'+e(x.notes)+'</textarea></label><button class="primary wide" type="submit">Guardar peça</button>'+(editing?'<button type="button" class="secondary wide" data-go="closet">Cancel·lar</button>':'')+'</form>';$('#photoFile').onchange=pickPhoto;$('#cameraFile').onchange=pickPhoto;$('#removePhoto').onclick=()=>{photo='';photoOriginal='';$('#cleanPhoto').classList.add('hidden');$('#cleanHanger').classList.add('hidden');$('#precisionPhoto').classList.add('hidden');$('#restorePhoto').classList.add('hidden');$('#preview').classList.add('hidden');$('#removePhoto').classList.add('hidden');$('#photoFile').value='';$('#cameraFile').value='';const form=$('#garmentForm');form.dataset.photoColors='[]';form.dataset.photoFilename='';form.dataset.photoToken=String(Number(form.dataset.photoToken||0)+1);updateAutoCollection(form)};$('#cleanPhoto').onclick=cleanBackground;$('#cleanHanger').onclick=openHangerEditor;$('#precisionPhoto').onclick=openPrecisionEditor;$('#restorePhoto').onclick=restorePhoto;$('#garmentForm').onsubmit=saveGarment;bindSeasons();bindAutoCollection($('#garmentForm'),x);bindBrandLogo($('#garmentForm'))}
-async function pickPhoto(ev){const file=ev.target.files[0];if(!file)return;const form=$('#garmentForm');if(!form)return;const submit=form.querySelector('[type=submit]');submit.disabled=true;try{const url=URL.createObjectURL(file);let img=new Image();try{img.src=url;await img.decode();if($('#garmentForm')!==form)return;let ratio=Math.min(1,1100/Math.max(img.width,img.height));let canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);photo=canvas.toDataURL('image/jpeg',.83);photoOriginal='';$('#cleanPhoto').classList.remove('hidden');$('#cleanHanger').classList.remove('hidden');$('#precisionPhoto').classList.remove('hidden');$('#restorePhoto').classList.add('hidden');$('#preview').src=photo;$('#preview').classList.remove('hidden');$('#removePhoto').classList.remove('hidden');form.dataset.photoFilename=file.name||'';form.dataset.photoColors='[]';updateAutoCollection(form);analyseGarmentPhoto(form);await cleanBackground()}finally{URL.revokeObjectURL(url)}}catch{toast('No s’ha pogut obrir la foto. Prova amb JPEG o PNG.')}finally{submit.disabled=false}}
+function add(){const x=state.items.find(i=>i.id===editing)||{};$('#app').innerHTML='<h1>'+(editing?'Editar peça':'Nova peça')+'</h1><p class="muted">Guarda els detalls de la teua roba.</p><form id="garmentForm"><div class="upload"><img class="preview '+(photo?'':'hidden')+'" id="preview" alt="Vista prèvia de la peça" src="'+(safePhoto(photo)||'')+'"><label>Foto de la peça<input id="photoFile" type="file" accept="image/*"></label><label class="space">O fes una foto<input id="cameraFile" type="file" accept="image/*" capture="environment"></label><button type="button" class="secondary wide space '+(photo?'':'hidden')+'" id="removePhoto">Traure foto</button><button type="button" class="secondary wide space '+(photo?'':'hidden')+'" id="cleanPhoto">Llevar fons amb IA</button><button type="button" class="secondary wide space '+(photo?'':'hidden')+'" id="precisionPhoto">Editor de fons amb IA</button><button type="button" class="secondary wide space '+(photoOriginal?'':'hidden')+'" id="restorePhoto">Recuperar foto original</button><p class="muted photoStatus" id="photoStatus" role="status">En afegir una foto, s’intenta llevar el fons automàticament. La primera vegada cal Internet.</p></div>'+field('Nom *','name',x)+'<label>Categoria<select name="category">'+opts(cats,x.category)+'</select></label><label>Col·lecció<select name="style">'+styleOptions(x.style??(!editing?styleFilter:''))+'</select></label><div class="autoCollectionInfo"><p class="muted" id="collectionStatus" role="status"></p><button class="textLink" type="button" id="detectCollection">Detectar automàticament</button></div><div class="fields">'+field('Marca','brand',x)+field('Talla','size',x)+'</div>'+brandLogoEditor()+colorFields(x)+seasonFields(x)+'<label>Notes<textarea name="notes" rows="3" maxlength="1000">'+e(x.notes)+'</textarea></label><button class="primary wide" type="submit">Guardar peça</button>'+(editing?'<button type="button" class="secondary wide" data-go="closet">Cancel·lar</button>':'')+'</form>';$('#photoFile').onchange=pickPhoto;$('#cameraFile').onchange=pickPhoto;$('#removePhoto').onclick=()=>{photo='';photoOriginal='';$('#cleanPhoto').classList.add('hidden');$('#precisionPhoto').classList.add('hidden');$('#restorePhoto').classList.add('hidden');$('#preview').classList.add('hidden');$('#removePhoto').classList.add('hidden');$('#photoFile').value='';$('#cameraFile').value='';const form=$('#garmentForm');form.dataset.photoColors='[]';form.dataset.photoFilename='';form.dataset.photoToken=String(Number(form.dataset.photoToken||0)+1);updateAutoCollection(form)};$('#cleanPhoto').onclick=cleanBackground;$('#precisionPhoto').onclick=openPrecisionEditor;$('#restorePhoto').onclick=restorePhoto;$('#garmentForm').onsubmit=saveGarment;bindSeasons();bindAutoCollection($('#garmentForm'),x);bindBrandLogo($('#garmentForm'))}
+async function pickPhoto(ev){const file=ev.target.files[0];if(!file)return;const form=$('#garmentForm');if(!form)return;const submit=form.querySelector('[type=submit]');submit.disabled=true;try{const url=URL.createObjectURL(file);let img=new Image();try{img.src=url;await img.decode();if($('#garmentForm')!==form)return;let ratio=Math.min(1,1100/Math.max(img.width,img.height));let canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);photo=canvas.toDataURL('image/jpeg',.83);photoOriginal='';$('#cleanPhoto').classList.remove('hidden');$('#precisionPhoto').classList.remove('hidden');$('#restorePhoto').classList.add('hidden');$('#preview').src=photo;$('#preview').classList.remove('hidden');$('#removePhoto').classList.remove('hidden');form.dataset.photoFilename=file.name||'';form.dataset.photoColors='[]';updateAutoCollection(form);analyseGarmentPhoto(form);await cleanBackground()}finally{URL.revokeObjectURL(url)}}catch{toast('No s’ha pogut obrir la foto. Prova amb JPEG o PNG.')}finally{submit.disabled=false}}
 let segmentWorker,segmentBusy=false,segmentAbort=null;
 function inferMask(pixels,onProgress){
  if(segmentBusy)return Promise.reject(Error('Segmentation already running'));segmentBusy=true;
@@ -433,7 +433,7 @@ async function cutoutPhoto(source,onProgress=()=>{}){
  return result.toDataURL('image/png');
 }
 async function cleanBackground(){
- if(!safePhoto(photo))return;const form=$('#garmentForm'),button=$('#cleanPhoto'),submit=form.querySelector('[type=submit]');button.disabled=true;submit.disabled=true;const locked=['#photoFile','#cameraFile','#removePhoto','#restorePhoto','#cleanHanger','#precisionPhoto'].map(k=>$(k)).filter(Boolean);locked.forEach(x=>x.disabled=true);
+ if(!safePhoto(photo))return;const form=$('#garmentForm'),button=$('#cleanPhoto'),submit=form.querySelector('[type=submit]');button.disabled=true;submit.disabled=true;const locked=['#photoFile','#cameraFile','#removePhoto','#restorePhoto','#precisionPhoto'].map(k=>$(k)).filter(Boolean);locked.forEach(x=>x.disabled=true);
  try{const activePhoto=photo;const source=photoOriginal||photo;const newPhoto=await cutoutPhoto(source,msg=>{if($('#garmentForm')===form)$('#photoStatus').textContent=msg});if($('#garmentForm')!==form||photo!==activePhoto)return;photoOriginal=source;photo=newPhoto;$('#preview').src=photo;$('#restorePhoto').classList.remove('hidden');$('#photoStatus').textContent='Fons llevat amb IA. Si queden restes, obri «Editor de fons amb IA» per millorar el retall.';toast('Fons llevat. Pots recuperar la foto original.');analyseGarmentPhoto(form)}
  catch{if($('#garmentForm')===form){$('#photoStatus').textContent='No s’ha pogut llevar el fons. La foto original continua intacta.';toast('No s’ha pogut carregar o executar la IA. Torna-ho a provar amb Internet.')}}
  finally{button.disabled=false;submit.disabled=false;locked.forEach(x=>x.disabled=false)}
@@ -535,7 +535,7 @@ async function openPrecisionEditor(){
   const edit=document.createElement('canvas');edit.width=w;edit.height=h;
   const ec=edit.getContext('2d',{willReadFrequently:true});ec.drawImage(img,0,0,w,h);
   const initial=ec.getImageData(0,0,w,h),history=[];
-  dialog.innerHTML='<div class="hangerHead"><h2 id="precisionTitle">Editor de fons</h2><button class="iconBtn" type="button" id="precisionClose" aria-label="Tancar">×</button></div><div class="hangerBody"><p class="muted" id="precisionStatus" role="status">Usa la IA de precisió o marca només la peça per excloure objectes del fons.</p><div class="precisionViews"><button type="button" class="secondary" id="precisionResult" aria-pressed="true">Retall</button><button type="button" class="secondary" id="precisionOriginal" aria-pressed="false">Original</button></div><div class="precisionZoom" role="group" aria-label="Ampliació de la foto"><button type="button" class="secondary" id="precisionZoomOut" aria-label="Reduir ampliació">−</button><button type="button" class="secondary" id="precisionZoomReset" aria-label="Restaurar ampliació">100 %</button><button type="button" class="secondary" id="precisionZoomIn" aria-label="Ampliar foto">+</button><button type="button" class="secondary" id="precisionPan" aria-pressed="false">Moure</button></div><div class="hangerCanvasWrap"><canvas id="precisionCanvas" aria-label="Foto de la peça; marca una zona o retoca el fons"></canvas></div><div class="hangerTools two"><button type="button" class="primary" id="precisionAI">Millorar amb IA</button><button type="button" class="secondary" id="precisionArea" aria-pressed="false">Marcar zona</button></div><div class="hangerTools two"><button type="button" class="secondary" id="precisionErase" aria-pressed="false">Esborrar fons</button><button type="button" class="secondary" id="precisionRecover" aria-pressed="false">Recuperar peça</button></div><label>Grandària del pinzell<input id="precisionSize" type="range" min="3" max="60" value="15"></label><label>Neteja d’ombres i vores<input id="precisionStrength" type="range" min="20" max="150" value="75"></label><button type="button" class="secondary wide" id="precisionClean">Netejar vores</button><div class="hangerTools two"><button class="secondary" type="button" id="precisionUndo" disabled>Desfer</button><button class="secondary" type="button" id="precisionReset">Restaurar retall</button></div><button class="primary wide" type="button" id="precisionApply" disabled>Aplicar a la peça</button></div>';
+  dialog.innerHTML='<div class="precisionHead"><h2 id="precisionTitle">Editor de fons</h2><button class="iconBtn" type="button" id="precisionClose" aria-label="Tancar">×</button></div><div class="precisionBody"><p class="muted" id="precisionStatus" role="status">Usa la IA de precisió o marca només la peça per excloure objectes del fons.</p><div class="precisionViews"><button type="button" class="secondary" id="precisionResult" aria-pressed="true">Retall</button><button type="button" class="secondary" id="precisionOriginal" aria-pressed="false">Original</button></div><div class="precisionZoom" role="group" aria-label="Ampliació de la foto"><button type="button" class="secondary" id="precisionZoomOut" aria-label="Reduir ampliació">−</button><button type="button" class="secondary" id="precisionZoomReset" aria-label="Restaurar ampliació">100 %</button><button type="button" class="secondary" id="precisionZoomIn" aria-label="Ampliar foto">+</button><button type="button" class="secondary" id="precisionPan" aria-pressed="false">Moure</button></div><div class="precisionCanvasWrap"><canvas id="precisionCanvas" aria-label="Foto de la peça; marca una zona o retoca el fons"></canvas></div><div class="precisionTools two"><button type="button" class="primary" id="precisionAI">Millorar amb IA</button><button type="button" class="secondary" id="precisionArea" aria-pressed="false">Marcar zona</button></div><div class="precisionTools two"><button type="button" class="secondary" id="precisionErase" aria-pressed="false">Esborrar fons</button><button type="button" class="secondary" id="precisionRecover" aria-pressed="false">Recuperar peça</button></div><label>Grandària del pinzell<input id="precisionSize" type="range" min="3" max="60" value="15"></label><label>Neteja d’ombres i vores<input id="precisionStrength" type="range" min="20" max="150" value="75"></label><button type="button" class="secondary wide" id="precisionClean">Netejar vores</button><div class="precisionTools two"><button class="secondary" type="button" id="precisionUndo" disabled>Desfer</button><button class="secondary" type="button" id="precisionReset">Restaurar retall</button></div><button class="primary wide" type="button" id="precisionApply" disabled>Aplicar a la peça</button></div>';
   const canvas=$('#precisionCanvas');canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d'),status=$('#precisionStatus'),undo=$('#precisionUndo'),apply=$('#precisionApply');
   const get=id=>dialog.querySelector('#precision'+id);
@@ -621,259 +621,6 @@ async function openPrecisionEditor(){
  finally{precisionOpening=false}
 }
 
-// Local, conservative hanger post-processing. The existing AI cutout supplies
-// the foreground mask; this step uses colour, location and connected regions.
-function hangerBounds(data,w,h){
- let x0=w,y0=h,x1=-1,y1=-1,opaque=0,clear=0;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const a=data[4*(y*w+x)+3];if(a<16)clear++;
-  if(a<64)continue;opaque++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
- }
- return {x0,y0,x1,y1,w:x1-x0+1,h:y1-y0+1,opaque,clear};
-}
-function hangerLuma(d,p){return .2126*d[p]+.7152*d[p+1]+.0722*d[p+2]}
-function hangerChroma(d,p){return Math.max(d[p],d[p+1],d[p+2])-Math.min(d[p],d[p+1],d[p+2])}
-// Fabric colour protection. Hue is compared independently of brightness so
-// dark folds and shadows of a blue polo are not mistaken for a grey hanger.
-function hangerFabricProfile(data,w,h,b=hangerBounds(data,w,h)){
- if(b.w<30||b.h<40)return null;
- const samples=[];
- for(let y=Math.round(b.y0+b.h*.39);y<b.y0+b.h*.72;y+=3){
-  for(let x=Math.round(b.x0+b.w*.35);x<b.x0+b.w*.65;x+=3){
-   const p=(y*w+x)*4;if(data[p+3]<220)continue;
-   samples.push([data[p],data[p+1],data[p+2]]);
-  }
- }
- if(samples.length<15)return null;
- const rgb=[0,1,2].map(c=>{const a=samples.map(v=>v[c]).sort((a,b)=>a-b);return a[Math.floor(a.length/2)]});
- const mean=(rgb[0]+rgb[1]+rgb[2])/3,vec=rgb.map(v=>v-mean),norm=Math.hypot(...vec);
- return {lum:.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2],chroma:Math.max(...rgb)-Math.min(...rgb),vec,norm};
-}
-function matchesHangerFabric(data,p,fabric){
- if(!fabric||fabric.chroma<24||fabric.norm<15)return false;
- const r=data[p],g=data[p+1],b=data[p+2],mean=(r+g+b)/3;
- const ch=Math.max(r,g,b)-Math.min(r,g,b),vec=[r-mean,g-mean,b-mean],norm=Math.hypot(...vec);
- if(ch<7||norm<5||ch/Math.max(1,mean)<.09)return false;
- return (vec[0]*fabric.vec[0]+vec[1]*fabric.vec[1]+vec[2]*fabric.vec[2])/(norm*fabric.norm)>.86;
-}
-function protectedHangerPixel(data,p,fabric,reference){
- // Preserve coloured fabric, including moderately saturated edge pixels.
- // The uncut source provides an extra check even when alpha blending muted a colour.
- return matchesHangerFabric(data,p,fabric)||Boolean(reference&&matchesHangerFabric(reference,p,fabric))||hangerChroma(data,p)>34;
-}
-// Restore only confidently identifiable, visible fabric from the original in a
-// small zone around the collar. Unlike generative fill, no hidden fabric is invented.
-function recoverHangerFabric(image,reference,w,h){
- if(!reference||reference.length!==image.data.length)return 0;
- const d=image.data,b=hangerBounds(d,w,h),fabric=hangerFabricProfile(d,w,h,b);
- if(!fabric||fabric.chroma<34||b.clear<w*h*.006)return 0;
- const n=w*h,seen=new Uint8Array(n),distance=new Uint8Array(n),queue=new Int32Array(n);
- const cx=(b.x0+b.x1)/2,left=Math.max(0,Math.floor(cx-b.w*.34)),right=Math.min(w-1,Math.ceil(cx+b.w*.34));
- const top=Math.max(0,Math.floor(b.y0-b.h*.04)),bottom=Math.min(h-1,Math.ceil(b.y0+b.h*.23)),limit=Math.min(28,Math.max(4,Math.round(b.w*.027)));
- let head=0,tail=0,count=0;
- for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
-  const i=y*w+x,p=i*4;
-  if(d[p+3]>=240&&matchesHangerFabric(d,p,fabric)&&matchesHangerFabric(reference,p,fabric)){seen[i]=1;queue[tail++]=i}
- }
- function visit(i,dist){
-  if(seen[i]||!matchesHangerFabric(reference,i*4,fabric)||reference[i*4+3]<220)return;
-  if(hangerChroma(reference,i*4)<Math.max(13,fabric.chroma*.22))return;
-  seen[i]=1;distance[i]=dist;queue[tail++]=i;
- }
- const restore=[];
- while(head<tail){
-  const i=queue[head++],x=i%w,y=Math.floor(i/w),dist=distance[i];if(dist>=limit)continue;
-  if(x>left)visit(i-1,dist+1);if(x<right)visit(i+1,dist+1);if(y>top)visit(i-w,dist+1);if(y<bottom)visit(i+w,dist+1);
-  if(dist&&d[i*4+3]<240)restore.push(i);
- }
- // If the colour spans an unexpectedly large area, abstain.
- if(restore.length>b.opaque*.035)return 0;
- for(const i of restore){const p=i*4;d[p]=reference[p];d[p+1]=reference[p+1];d[p+2]=reference[p+2];d[p+3]=reference[p+3];count++}
- return count;
-}
-function proposeHangerMask(data,w,h,reference=null){
- const b=hangerBounds(data,w,h),n=w*h;
- if(b.w<30||b.h<40||b.opaque<n*.025||b.clear<n*.006)return null;
- const fabric=hangerFabricProfile(data,w,h,b);
- if(!fabric||fabric.lum>155)return null;
- const luminance=fabric.lum;
- const cx=(b.x0+b.x1)/2,left=Math.max(0,Math.floor(cx-b.w*.29)),right=Math.min(w-1,Math.ceil(cx+b.w*.29));
- let shoulderY=b.y0+b.h*.27;
- for(let y=b.y0;y<Math.min(b.y1,b.y0+b.h*.42);y++){
-  let count=0;for(let x=b.x0;x<=b.x1;x++)if(data[(y*w+x)*4+3]>150)count++;
-  if(count>b.w*.55){shoulderY=y;break}
- }
- const bottom=Math.min(b.y0+b.h*.27,shoulderY+b.h*.025,b.y1),seedLimit=Math.min(bottom,b.y0+b.h*.20);
- if(bottom-b.y0<6)return null;
- const eligible=new Uint8Array(n),selected=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
- for(let y=b.y0;y<=bottom;y++)for(let x=left;x<=right;x++){
-  const i=y*w+x,p=i*4;if(data[p+3]<16)continue;
-  const lum=hangerLuma(data,p),ch=hangerChroma(data,p);
-  if(ch<=34&&lum>Math.max(125,luminance+48)&&!protectedHangerPixel(data,p,fabric,reference))eligible[i]=1;
- }
- // Only components that touch the outside of the garment near its top.
- for(let y=b.y0;y<=seedLimit;y++)for(let x=left;x<=right;x++){
-  const i=y*w+x;if(!eligible[i])continue;
-  const edge=x===0||x===w-1||y===0||y===h-1||data[(i-1)*4+3]<20||data[(i+1)*4+3]<20||data[(i-w)*4+3]<20||data[(i+w)*4+3]<20;
-  if(edge){selected[i]=1;queue[tail++]=i}
- }
- while(head<tail){
-  const i=queue[head++],x=i%w,y=Math.floor(i/w);
-  if(x>left&&eligible[i-1]&&!selected[i-1]){selected[i-1]=1;queue[tail++]=i-1}
-  if(x<right&&eligible[i+1]&&!selected[i+1]){selected[i+1]=1;queue[tail++]=i+1}
-  if(y>b.y0&&eligible[i-w]&&!selected[i-w]){selected[i-w]=1;queue[tail++]=i-w}
-  if(y<Math.floor(bottom)&&eligible[i+w]&&!selected[i+w]){selected[i+w]=1;queue[tail++]=i+w}
- }
- if(tail<Math.max(18,b.opaque*.0005)||tail>b.opaque*.07)return null;
- return {mask:selected,count:tail};
-}
-// Optional local texture reconstruction for a clearly coloured, collared garment.
-// Never changes visible fabric. Only approximates the small area hidden by the hanger.
-function reconstructHangerNeck(image,w,h,reference){
- const d=image.data,b=hangerBounds(d,w,h),fabric=hangerFabricProfile(d,w,h,b);
- if(!reference||reference.length!==d.length||!fabric||fabric.chroma<34||b.w<60||b.h<70||b.clear<w*h*.006)return null;
- const cx=(b.x0+b.x1)/2,step=Math.max(2,Math.round(b.w*.007));
- const top=Math.max(0,Math.floor(b.y0-b.h*.02)),bottom=Math.min(h-1,Math.ceil(b.y0+b.h*.24));
- const colored=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&reference[(y*w+x)*4+3]>220&&matchesHangerFabric(reference,(y*w+x)*4,fabric)&&hangerChroma(reference,(y*w+x)*4)>Math.max(14,fabric.chroma*.23);
- const first=new Int32Array(w);first.fill(-1);
- for(let x=Math.max(0,Math.floor(cx-b.w*.27));x<=Math.min(w-1,Math.ceil(cx+b.w*.27));x++){
-  for(let y=top;y<bottom-step;y++){if(colored(x,y)&&colored(x,y+step)&&colored(x,y+Math.floor(step/2))){first[x]=y;break}}
- }
- function anchor(sign){
-  const a=Math.max(0,Math.round(cx+Math.min(sign*b.w*.19,sign*b.w*.04))),z=Math.min(w-1,Math.round(cx+Math.max(sign*b.w*.19,sign*b.w*.04)));
-  let min=Infinity;for(let x=a;x<=z;x++)if(first[x]>=0)min=Math.min(min,first[x]);
-  if(!Number.isFinite(min))return null;
-  const near=Math.max(2,Math.round(b.h*.010));
-  let best=-1;for(let x=a;x<=z;x++)if(first[x]>=0&&first[x]<=min+near&&(best<0||Math.abs(x-cx)<Math.abs(best-cx)))best=x;
-  return best<0?null:{x:best,y:first[best]};
- }
- const l=anchor(-1),r=anchor(1);
- if(!l||!r)return null;
- const span=r.x-l.x,mid=Math.round((l.x+r.x)/2),baseline=(l.y+r.y)/2;
- if(span<b.w*.10||span>b.w*.36||Math.abs(l.y-r.y)>b.h*.055||first[mid]<0||first[mid]-baseline<b.h*.014||first[mid]-baseline>b.h*.12)return null;
- let gap=0,columns=0;
- const depth=Math.max(2,Math.min(span*.15,(first[mid]-baseline)*.65));
- // Perform all analysis before writing, so unsuccessful proposals never change the image.
- const changes=[];
- for(let x=l.x+1;x<r.x;x++){
-  const t=(x-l.x)/span,curve=Math.round(l.y*(1-t)+r.y*t+depth*Math.sin(Math.PI*t)),end=first[x];
-  if(end<0||end>baseline+b.h*.13||end<curve)continue;
-  columns++;
-  for(let y=curve;y<end;y++){
-   const p=(y*w+x)*4;
-   if(colored(x,y)){if(d[p+3]<240)changes.push([p,reference[p],reference[p+1],reference[p+2],255]);continue}
-   // Never paint over recognisable existing coloured fabric.
-   if(d[p+3]>=32&&matchesHangerFabric(d,p,fabric))continue;
-   if(d[p+3]<32)gap++;
-   // Sample local fabric below this column, avoiding the dark label and seams.
-   let donor=-1;
-   const offset=(end-y+Math.round(b.w*.012))%Math.max(3,Math.round(b.w*.023));
-   for(let dy=step+offset;dy<Math.max(step+offset+3,b.h*.055);dy++){
-    const sy=end+dy;if(sy>=h)break;
-    if(colored(x,sy)&&hangerChroma(reference,(sy*w+x)*4)>fabric.chroma*.35){donor=(sy*w+x)*4;break}
-   }
-   if(donor<0)continue;
-   // For the first pixel at the proposed silhouette, feather the edge.
-   const alpha=y===curve?210:255;
-   changes.push([p,reference[donor],reference[donor+1],reference[donor+2],alpha]);
-  }
- }
- if(columns<span*.55||gap<Math.max(8,span*.7)||changes.length<Math.max(20,span)||changes.length>b.opaque*.035)return null;
- for(const [p,red,green,blue,a] of changes){d[p]=red;d[p+1]=green;d[p+2]=blue;d[p+3]=a}
- return {count:changes.length,gap,anchors:[l,r]};
-}
-
-function eraseHangerRegion(data,w,h,x,y,tolerance=24,reference=null){
- x=Math.max(0,Math.min(w-1,Math.floor(x)));y=Math.max(0,Math.min(h-1,Math.floor(y)));
- const start=y*w+x,p=start*4,bounds=hangerBounds(data,w,h),fabric=hangerFabricProfile(data,w,h,bounds);if(data[p+3]<16||protectedHangerPixel(data,p,fabric,reference))return null;
- const n=w*h,mask=new Uint8Array(n),queue=new Int32Array(n),r=data[p],g=data[p+1],b=data[p+2],threshold=tolerance*tolerance*3;
- let head=0,tail=1;queue[0]=start;mask[start]=1;
- const limit=Math.max(100,Math.floor(bounds.opaque*.07));
- function visit(i){if(mask[i])return;const p=i*4;if(data[p+3]<16||protectedHangerPixel(data,p,fabric,reference))return;const distance=(data[p]-r)**2+(data[p+1]-g)**2+(data[p+2]-b)**2;if(distance>threshold)return;mask[i]=1;queue[tail++]=i}
- while(head<tail){
-  const i=queue[head++],cx=i%w,cy=Math.floor(i/w);
-  if(cx>0)visit(i-1);if(cx<w-1)visit(i+1);if(cy>0)visit(i-w);if(cy<h-1)visit(i+w);
-  if(tail>limit)return null;
- }
- return {mask,count:tail};
-}
-function applyHangerMask(image,mask){for(let i=0;i<mask.length;i++)if(mask[i])image.data[i*4+3]=0;return image}
-let hangerEditorBusy=false;
-async function openHangerEditor(){
- const source=photo,sourceOriginal=photoOriginal,form=$('#garmentForm'),dialog=$('#hangerDialog');
- if(!safePhoto(source)||!form||dialog.open||hangerEditorBusy)return;
- hangerEditorBusy=true;
- try{
-  const img=new Image();img.src=source;await img.decode();
-  if($('#garmentForm')!==form||source!==photo)return;
-  dialog.innerHTML='<div class="hangerHead"><h2 id="hangerTitle">Llevar perxa</h2><button type="button" class="iconBtn" id="hangerClose" aria-label="Tancar">×</button></div><div class="hangerBody"><p class="muted" id="hangerStatus" role="status">Preparant la foto...</p><div class="hangerCanvasWrap"><canvas id="hangerCanvas" aria-label="Vista prèvia de la peça; toca la perxa o usa el pinzell"></canvas></div><div class="hangerTools" role="group" aria-label="Ferramenta"><button type="button" class="secondary" id="hangerAuto">Detectar perxa</button><button type="button" class="secondary" id="hangerTap" aria-pressed="true">Tocar color</button><button type="button" class="secondary" id="hangerBrush" aria-pressed="false">Pinzell</button><button type="button" class="secondary" id="hangerRecover" aria-pressed="false">Recuperar teixit</button></div><button type="button" class="secondary wide hangerReconstruct" id="hangerReconstruct">Reconstruir coll</button><label id="hangerSizeLabel">Tolerància del color<input id="hangerSize" type="range" min="8" max="55" value="24"></label><div class="hangerTools two"><button type="button" class="secondary" id="hangerUndo" disabled>Desfer</button><button type="button" class="secondary" id="hangerReset">Restaurar retall</button></div><button type="button" class="primary wide" id="hangerApply" disabled>Aplicar a la peça</button></div>';
-  const canvas=$('#hangerCanvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-  const ratio=Math.min(1,1100/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));ctx.drawImage(img,0,0,canvas.width,canvas.height);
-  const w=canvas.width,h=canvas.height,original=ctx.getImageData(0,0,w,h),history=[];
-  const recoveryCanvas=document.createElement('canvas');recoveryCanvas.width=w;recoveryCanvas.height=h;
-  const recoveryCtx=recoveryCanvas.getContext('2d',{willReadFrequently:true});recoveryCtx.drawImage(img,0,0,w,h);
-  let reference=null;
-  if(safePhoto(sourceOriginal)){
-   try{const originalImg=new Image();originalImg.src=sourceOriginal;await originalImg.decode();
-    if($('#garmentForm')!==form||source!==photo)return;
-    if(Math.abs(originalImg.naturalWidth/originalImg.naturalHeight-w/h)<.015){recoveryCtx.clearRect(0,0,w,h);recoveryCtx.drawImage(originalImg,0,0,w,h);reference=recoveryCtx.getImageData(0,0,w,h).data}
-   }catch{}
-  }
-  const recoveryPattern=ctx.createPattern(recoveryCanvas,'no-repeat');
-  const status=$('#hangerStatus'),undo=$('#hangerUndo'),apply=$('#hangerApply'),size=$('#hangerSize'),tap=$('#hangerTap'),brush=$('#hangerBrush'),recover=$('#hangerRecover');
-  let mode='tap',changed=false,activePointer=null,last=null,brushErased=false;
-  function refresh(){undo.disabled=!history.length;apply.disabled=!changed}
-  function remember(){if(history.length>=5)history.shift();history.push({image:ctx.getImageData(0,0,w,h),changed});}
-  function execute(result,prior,msg){
-   if(!result){status.textContent='No s’ha detectat una zona segura. Toca la perxa o usa el pinzell.';return false}
-   remember();ctx.putImageData(applyHangerMask(prior,result.mask),0,0);changed=true;refresh();status.textContent=msg;return true;
-  }
-  function auto(){
-   const pixels=ctx.getImageData(0,0,w,h);
-   const restored=recoverHangerFabric(pixels,reference,w,h);
-   const result=proposeHangerMask(pixels.data,w,h,reference);
-   if(!result&&!restored){status.textContent='No hi ha una perxa separable amb seguretat. Si tapava el coll, prova «Reconstruir coll».';return false}
-   remember();if(result)applyHangerMask(pixels,result.mask);ctx.putImageData(pixels,0,0);changed=true;refresh();
-   status.textContent=result?'Retall amb protecció del teixit. Si la perxa tapava el coll, prova «Reconstruir coll».':'S’han recuperat vores visibles del teixit; no s’ha detectat més perxa.';
-   return true;
-  }
-  function selectTool(next){mode=next;tap.setAttribute('aria-pressed',String(mode==='tap'));brush.setAttribute('aria-pressed',String(mode==='brush'));recover.setAttribute('aria-pressed',String(mode==='recover'));const label=$('#hangerSizeLabel');label.firstChild.textContent=mode==='tap'?'Tolerància del color':'Grandària del pinzell';size.min=mode==='tap'?'8':'5';size.max=mode==='tap'?'55':'65';size.value=mode==='tap'?'24':'12';status.textContent=mode==='tap'?'Toca la perxa. El color del teixit es protegix.':mode==='recover'?'Passa el dit per la zona que vols recuperar de la foto original. Evita el fons i la perxa.':'Passa el dit només per damunt de la perxa.'}
-  function point(ev){const r=canvas.getBoundingClientRect();return {x:(ev.clientX-r.left)*w/r.width,y:(ev.clientY-r.top)*h/r.height}}
-  function draw(from,to){
-   const radius=Number(size.value)*w/Math.max(1,canvas.getBoundingClientRect().width);
-   ctx.save();ctx.globalCompositeOperation=mode==='recover'?'source-over':'destination-out';if(mode==='recover')ctx.strokeStyle=recoveryPattern;ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=radius;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x+.01,to.y+.01);ctx.stroke();ctx.restore();brushErased=true;
-  }
-  canvas.addEventListener('pointerdown',ev=>{
-   if(activePointer!==null||ev.button!==0)return;ev.preventDefault();const p=point(ev);
-   if(mode==='tap'){const pixels=ctx.getImageData(0,0,w,h);execute(eraseHangerRegion(pixels.data,w,h,p.x,p.y,Number(size.value),reference),pixels,'Color llevat. Revisa el resultat.');return}
-   remember();activePointer=ev.pointerId;canvas.setPointerCapture?.(ev.pointerId);last=p;brushErased=false;draw(p,p);
-  });
-  canvas.addEventListener('pointermove',ev=>{if(activePointer!==ev.pointerId||!last)return;ev.preventDefault();const p=point(ev);draw(last,p);last=p});
-  function endStroke(ev){if(activePointer!==ev.pointerId)return;activePointer=null;last=null;if(brushErased){changed=true;refresh();status.textContent='Retall ajustat.'}}
-  canvas.addEventListener('pointerup',endStroke);canvas.addEventListener('pointercancel',endStroke);canvas.addEventListener('lostpointercapture',endStroke);
-  $('#hangerReconstruct').onclick=()=>{
-   const pixels=ctx.getImageData(0,0,w,h);
-   const result=reconstructHangerNeck(pixels,w,h,reference);
-   if(!result){status.textContent='No s’ha pogut reconstruir el coll amb seguretat. La foto no s’ha modificat.';return}
-   remember();ctx.putImageData(pixels,0,0);changed=true;refresh();
-   status.textContent='Coll reconstruït aproximadament amb la textura de la peça. Revisa el resultat abans d’aplicar-lo.';
-  };
-  $('#hangerAuto').onclick=auto;tap.onclick=()=>selectTool('tap');brush.onclick=()=>selectTool('brush');recover.onclick=()=>selectTool('recover');
-  undo.onclick=()=>{const prev=history.pop();if(!prev)return;ctx.putImageData(prev.image,0,0);changed=prev.changed;refresh();status.textContent='Canvi desfet.'};
-  $('#hangerReset').onclick=()=>{ctx.putImageData(original,0,0);history.length=0;changed=false;refresh();status.textContent='Retall inicial recuperat.'};
-  $('#hangerClose').onclick=()=>dialog.close();
-  apply.onclick=()=>{
-   if(!changed||$('#garmentForm')!==form||photo!==source)return;
-   try{const result=canvas.toDataURL('image/png');if(!safePhoto(result))throw Error();photoOriginal=photoOriginal||source;photo=result;$('#preview').src=photo;$('#restorePhoto').classList.remove('hidden');$('#photoStatus').textContent='Perxa retallada. Pots recuperar la foto original.';dialog.close();analyseGarmentPhoto(form)}
-   catch{status.textContent='No s’ha pogut guardar el retall.'}
-  };
-  dialog.showModal();
-  // Automatic proposal, always previewed; the user must apply it explicitly.
-  requestAnimationFrame(()=>{if(dialog.open&&$('#hangerCanvas')===canvas)auto()});
- }catch{toast('No s’ha pogut obrir la foto per retallar la perxa.')}
- finally{hangerEditorBusy=false}
-}
-
 function restorePhoto(){if(!photoOriginal)return;photo=photoOriginal;photoOriginal='';$('#preview').src=photo;$('#restorePhoto').classList.add('hidden');$('#photoStatus').textContent='Foto original recuperada.';toast('Foto original recuperada');analyseGarmentPhoto($('#garmentForm'))}
 
 async function saveGarment(ev){ev.preventDefault();if(ev.target.dataset.logoBusy){toast('Espera que acabe de preparar-se el logotip');return}updateAutoCollection(ev.target);const data=new FormData(ev.target),f=Object.fromEntries(data),chosenSeasons=data.getAll('seasons');if(!chosenSeasons.length){toast('Selecciona almenys una temporada');return}f.season=storedSeason(chosenSeasons);f.color=[...new Set([...data.getAll('colors'),...splitValues(f.customColor)])].join(', ');delete f.colors;delete f.seasons;delete f.customColor;if(!f.name.trim()){toast('Introduïx un nom');return}const old=state.items.find(x=>x.id===editing);const x={...f,brand:f.brand.trim(),style:styleName(f.style)?f.style:'',styleAuto:ev.target.dataset.styleMode==='auto',name:f.name.trim(),price:old?.price??'',id:old?.id||id(),favorite:old?.favorite||false,photo,originalPhoto:photoOriginal,createdAt:old?.createdAt||Date.now()};const items=old?state.items.map(i=>i.id===old.id?x:i):[...state.items,x];if(await update({...state,items,brandLogos:brandLogosAfterSave(ev.target,f.brand)},'Peça guardada')){resetFilters();go('closet')}}
@@ -882,7 +629,7 @@ function details(key){
  const meta=[['Marca',x.brand],['Talla',x.size],['Categoria',tr(x.category)],['Col·lecció',styleName(x.style)]].filter(a=>a[1]);
  const colors=garmentColors(x);const seasonsText=garmentSeasons(x).length===4?['Tot l’any']:garmentSeasons(x).map(tr);
  const colorPills=colors.map(c=>{const sw=palette.find(([n])=>n===c);return '<span class="detailChip">'+(sw?'<i class="miniSwatch" style="--swatch:'+sw[1]+'"></i>':'')+e(tr(c))+'</span>'}).join('');
- const modal=$('#modal');modal.classList.add('detailModal');$('#modalContent').innerHTML='<div class="detailTop"><span>'+e(tr(x.category))+'</span><button class="iconBtn" data-close aria-label="Tancar">×</button></div><div class="detailHero">'+photoHtml(x)+'<button class="heart detailHeart '+(x.favorite?'on':'')+'" data-fav="'+e(x.id)+'" aria-label="'+(x.favorite?'Traure de preferits':'Afegir a preferits')+'">'+icon('heart')+'</button></div><div class="detailBody"><p class="eyebrow">'+e(tr(x.category))+'</p><h1>'+e(x.name)+'</h1>'+'<div class="detailMeta">'+meta.map(([a,b])=>'<div><span>'+e(a)+'</span><strong>'+(a==='Marca'?brandLine(b):e(b))+'</strong></div>').join('')+'</div>'+(colors.length?'<h2>Colors</h2><div class="detailChips">'+colorPills+'</div>':'')+'<h2>Temporades</h2><div class="detailChips">'+seasonsText.map(n=>'<span class="detailChip">'+e(n)+'</span>').join('')+'</div>'+(x.notes?'<h2>Notes</h2><p class="muted noteText">'+e(x.notes)+'</p>':'')+'<div class="detailActions"><button class="primary" data-edit="'+e(key)+'">Editar peça</button><button class="danger" data-delete="'+e(key)+'">Eliminar</button></div></div>';modal.dataset.detail=key;if(!modal.open)modal.showModal()
+ const modal=$('#modal');modal.classList.add('detailModal');$('#modalContent').innerHTML='<div class="detailTop"><span>'+e(tr(x.category))+'</span><button class="iconBtn" data-close aria-label="Tancar">×</button></div><div class="detailHero">'+photoHtml(x)+'<button class="heart detailHeart '+(x.favorite?'on':'')+'" data-fav="'+e(x.id)+'" aria-label="'+(x.favorite?'Traure de preferits':'Afegir a preferits')+'">'+icon('heart')+'</button></div><div class="detailBody"><p class="eyebrow">'+e(tr(x.category))+'</p><h1>'+e(x.name)+'</h1>'+'<div class="detailMeta">'+meta.map(([a,b])=>'<div><span>'+e(a)+'</span><strong>'+(a==='Marca'?brandLine(b):e(b))+'</strong></div>').join('')+'</div>'+(colors.length?'<h2>Colors</h2><div class="detailChips">'+colorPills+'</div>':'')+'<h2>Temporades</h2><div class="detailChips">'+seasonsText.map(n=>'<span class="detailChip">'+e(n)+'</span>').join('')+'</div>'+(x.notes?'<h2>Notes</h2><p class="muted noteText">'+e(x.notes)+'</p>':'')+'<div class="detailActions"><button class="primary" data-edit="'+e(key)+'">Editar peça</button><button class="danger" data-delete="'+e(key)+'">Eliminar</button></div></div>';modal.dataset.detail=key;if(!modal.open)modal.showModal();modal.querySelectorAll('img.brandMark').forEach(syncBrandImage)
 }
 
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
@@ -1387,7 +1134,7 @@ function extraStats(){
  const colors=countSorted(state.items.flatMap(x=>[...new Set(garmentColors(x))])),brands=countSorted(state.items.map(x=>x.brand));
  return '<div class="box statBox"><h2>Colors predominants</h2>'+(colors.length?colors.slice(0,8).map(([n,count])=>{let sw=palette.find(([k])=>k===n);return '<div class="statLine">'+(sw?'<i class="miniSwatch" style="--swatch:'+sw[1]+'"></i>':'')+'<span>'+e(tr(n))+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+Math.min(100,count/Math.max(1,state.items.length)*100)+'%"></i></div>'}).join(''):'<p class="muted">Sense colors registrats.</p>')+'</div><div class="box statBox"><h2>Marques més presents</h2>'+(brands.length?brands.slice(0,5).map(([n,count])=>'<div class="statLine"><span>'+e(n)+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+count/Math.max(1,state.items.length)*100+'%"></i></div>').join(''):'<p class="muted">Sense marques registrades.</p>')+'</div>'
 }
-function profile(){let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+paletteButtons()+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box versionBox"><p class="muted">MyWardrobe · Heritage · Versió 2.14.9</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
+function profile(){let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML='<h1>El meu perfil</h1><p class="muted">Estadístiques i dades del teu armari.</p><div class="box settingsBox"><h2>Preferències</h2><label>Nom<input id="profileName" maxlength="40" value="'+e(prefs.name)+'"></label><label>Aparença<select id="profileTheme">'+[['system','Automàtica'],['light','Clara'],['dark','Fosca']].map(([k,v])=>'<option value="'+k+'" '+(prefs.theme===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div><label>Paleta de colors</label><div class="themeGrid">'+paletteButtons()+'</div></div><button class="secondary wide" id="savePrefs">Guardar preferències</button></div>'+stats()+'<div class="box"><h2 style="margin-top:0">Categories</h2>'+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||'<p class="muted">Sense peces registrades.</p>')+'</div>'+extraStats()+'<div class="box"><h2 style="margin-top:0">Còpia de seguretat</h2><p class="muted">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class="primary wide" id="export">Exportar dades</button><label class="space">Restaurar una còpia (substituïx les dades actuals)<input type="file" id="import" accept=".json,application/json"></label></div><div class="box versionBox"><p class="muted">MyWardrobe · Heritage · Versió 2.15.0</p><button class="secondary wide" id="reloadApp">Comprovar actualització</button></div>';$('#export').onclick=exportData;$('#import').onchange=importData;$('#profileTheme').onchange=ev=>{prefs.theme=ev.target.value;savePrefs()};$('#savePrefs').onclick=()=>{prefs.name=$('#profileName').value.trim().slice(0,40);prefs.theme=$('#profileTheme').value;savePrefs();toast('Preferències guardades')};$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
 function exportData(){let blob=new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mywardrobe-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function validateImport(x){if(x.version!==1||!Array.isArray(x.items)||!Array.isArray(x.outfits))throw Error();let keys=new Set();for(let i of x.items){if(!i||typeof i.id!=='string'||keys.has(i.id)||typeof i.name!=='string'||!cats.includes(i.category)||!validStoredSeason(i.season)||typeof i.favorite!=='boolean'||(i.photo!==''&&!safePhoto(i.photo))||(i.originalPhoto!==undefined&&i.originalPhoto!==''&&!safePhoto(i.originalPhoto))||!(i.price==null||i.price===''||typeof i.price==='number'&&Number.isFinite(i.price)&&i.price>=0))throw Error();keys.add(i.id)}let outfitKeys=new Set();for(let o of x.outfits){if(!o||typeof o.id!=='string'||outfitKeys.has(o.id)||typeof o.name!=='string'||!Array.isArray(o.items)||!o.items.every(k=>keys.has(k)))throw Error();outfitKeys.add(o.id)}return {items:x.items,brandLogos:validBrandLogos(x.brandLogos),outfits:x.outfits.map(o=>({...o,...(Array.isArray(o.layout)?{layout:arrangement(o.items.map(k=>x.items.find(i=>i.id===k)).filter(Boolean),o.layout)}:{})}))}}
 async function importData(ev){const f=ev.target.files[0];if(!f)return;try{const next=validateImport(JSON.parse(await f.text()));if(confirm('Vols restaurar la còpia i substituir totes les dades actuals?')&&await update(next,'Còpia restaurada'))render()}catch{toast('La còpia no és vàlida')}finally{ev.target.value=''}}
