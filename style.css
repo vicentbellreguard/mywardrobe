@@ -245,7 +245,7 @@ nav button.add svg{background:var(--accent);border-radius:12px;width:36px;height
 .appearanceHead .iconBtn{font-size:25px;line-height:1;width:40px;height:40px;background:transparent}
 .appearanceBody{padding:19px 20px 20px}
 .appearanceLabel{font-size:13px;font-weight:600;margin:0 0 9px}
-.appearanceModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 22px}
+.appearanceModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 22px}
 .appearanceMode{min-width:0;min-height:75px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:10px 3px;text-align:center;font-size:12px}
 .appearanceMode[aria-pressed=true]{border:2px solid var(--accent);padding:9px 2px;background:var(--soft);color:var(--accent);font-weight:600}
 #appearanceDialog .themeGrid{margin-bottom:20px}
@@ -538,11 +538,26 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
  object-fit:contain;object-position:center center;
 }
 
-/* 2.15.7 — no custom garment title in details. */
+/* 2.15.8 — no custom garment title in details. */
 .detailModal .detailBody{padding-top:18px}
 .detailModal .detailBody>.eyebrow+.detailMeta{margin-top:12px}
 
-/* 2.15.7 — Language selector. */
+/* 2.15.8 — Language selector. */
 .languageLabel{margin-top:20px}
 .languageModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .languageModes .appearanceMode{min-height:44px;font-weight:600}
+
+
+/* Two appearance modes and garment attributes in a single aligned table. */
+.detailModal .detailMeta>div>strong.detailValueList{
+ display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;
+ gap:5px 10px;max-width:100%;
+}
+.detailModal .detailValueList>span{
+ display:inline-flex;align-items:center;gap:5px;color:var(--ink);
+ font:inherit;margin:0;
+}
+.detailModal .detailColorValue .miniSwatch{width:12px;height:12px;flex-shrink:0}
+.detailModal .detailSeasonValues>span:not(:first-child)::before{
+ content:"·";color:var(--muted);
+}
