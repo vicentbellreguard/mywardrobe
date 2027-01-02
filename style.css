@@ -538,11 +538,11 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
  object-fit:contain;object-position:center center;
 }
 
-/* 2.16.0 — no custom garment title in details. */
+/* 2.16.1 — no custom garment title in details. */
 .detailModal .detailBody{padding-top:18px}
 .detailModal .detailBody>.eyebrow+.detailMeta{margin-top:12px}
 
-/* 2.16.0 — Language selector. */
+/* 2.16.1 — Language selector. */
 .languageLabel{margin-top:20px}
 .languageModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .languageModes .appearanceMode{min-height:44px;font-weight:600}
@@ -566,3 +566,18 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 #precisionInsetValue{float:right;font-weight:600;color:var(--muted)}
 #precisionDialog .precisionHint{font-size:.84rem;line-height:1.4;margin:6px 0 10px}
 #precisionEdgeStatus:empty{display:none}
+
+/* 2.16.1 — live adjustment immediately adjacent to the photo. */
+#precisionDialog{width:min(calc(100% - 24px),530px);max-width:calc(100vw - 24px);overflow-x:hidden}
+#precisionDialog .precisionBody{min-width:0;width:100%;overflow-x:hidden}
+#precisionDialog .precisionCanvasWrap{min-width:0;max-width:100%}
+#precisionCanvas{max-height:34dvh}
+#precisionDialog .precisionEdgePanel{margin:10px 0 12px;padding:10px;border:1px solid var(--line);border-radius:8px;min-width:0}
+#precisionDialog .precisionEdgeLabel{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;font-size:13px}
+#precisionInsetValue{float:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#precisionDialog input[type=range]{display:block;width:100%;min-width:0;max-width:100%;padding:0;margin:5px 0;height:35px;font-size:16px}
+#precisionDialog .precisionEdgeActions{margin:3px 0 5px}
+#precisionDialog .precisionHint{font-size:12px;line-height:1.35;overflow-wrap:anywhere;white-space:normal;margin:5px 0 0}
+.item .compactMeta .cardLabel .brandMark[data-built-in="lefties"]{width:53px;max-width:53px;height:20px}
+:root[data-columns="3"] .catalogGrid .compactMeta .cardLabel .brandMark[data-built-in="lefties"]{width:37px;max-width:37px;height:16px}
+.detailModal .detailMeta .detailBrand .brandMark[data-built-in="lefties"]{width:64px;max-width:64px}
