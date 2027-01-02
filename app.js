@@ -679,6 +679,62 @@ function trimContour(image,pixels=4){
  return {image,changed:false,reason:'protected'};
 }
 
+// Magnetic segment: search for the strongest local image edge in a narrow
+// corridor around two user-supplied anchors. No global shrink and no repaint.
+function magneticSegment(image,a,b,snap=true){
+ const w=image.width,h=image.height,d=image.data,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+ if(!snap||len<4)return [a,b];
+ const nx=-dy/len,ny=dx/len,steps=Math.max(2,Math.ceil(len/2)),r=Math.min(11,Math.max(3,Math.round(len*.15))),cols=2*r+1;
+ let prev=new Float32Array(cols),next=new Float32Array(cols);prev.fill(Infinity);prev[r]=0;
+ const parent=new Int8Array((steps+1)*cols);
+ function color(x,y,c){x=Math.max(0,Math.min(w-1,Math.round(x)));y=Math.max(0,Math.min(h-1,Math.round(y)));return d[(y*w+x)*4+c]}
+ for(let t=1;t<=steps;t++){
+  next.fill(Infinity);
+  const x=a.x+dx*t/steps,y=a.y+dy*t/steps;
+  for(let k=0;k<cols;k++){
+   if(t===steps&&k!==r)continue;
+   const o=k-r,xx=x+nx*o,yy=y+ny*o;
+   if(xx<0||yy<0||xx>=w||yy>=h)continue;
+   let contrast=0;
+   for(let c=0;c<3;c++)contrast+=Math.abs(color(xx+nx*2,yy+ny*2,c)-color(xx-nx*2,yy-ny*2,c));
+   const reward=Math.min(5,Math.max(0,contrast/3-6)/12);
+   const cost=.075*o*o-reward;
+   for(let j=Math.max(0,k-2);j<=Math.min(cols-1,k+2);j++){
+    const v=prev[j]+cost+.7*(k-j)**2;
+    if(v<next[k]){next[k]=v;parent[t*cols+k]=j-k}
+   }
+  }
+  [prev,next]=[next,prev];
+ }
+ if(!Number.isFinite(prev[r]))return [a,b];
+ const out=new Array(steps+1);let k=r;
+ for(let t=steps;t>0;t--){const o=k-r;out[t]={x:a.x+dx*t/steps+nx*o,y:a.y+dy*t/steps+ny*o};k+=parent[t*cols+k]}
+ out[0]=a;out[steps]=b;
+ // Remove pixel-step jitter while keeping the anchors fixed.
+ return out.map((p,i)=>i===0||i===steps?p:{x:(out[i-1].x+2*p.x+out[i+1].x)/4,y:(out[i-1].y+2*p.y+out[i+1].y)/4});
+}
+function magneticOutline(image,anchors,snap=true,closed=false){
+ const path=[];
+ if(anchors.length)path.push(anchors[0]);
+ for(let i=1;i<anchors.length;i++)path.push(...magneticSegment(image,anchors[i-1],anchors[i],snap).slice(1));
+ if(closed&&anchors.length>=3)path.push(...magneticSegment(image,anchors.at(-1),anchors[0],snap).slice(1));
+ return path;
+}
+function tracedArea(path){
+ let area=0;for(let i=0;i<path.length;i++){const a=path[i],b=path[(i+1)%path.length];area+=a.x*b.y-b.x*a.y}return Math.abs(area)/2;
+}
+function tracedCutout(original,path){
+ const w=original.width,h=original.height;
+ if(path.length<3||tracedArea(path)<Math.max(30,w*h*.001))throw Error('Small contour');
+ const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+ const mc=mask.getContext('2d');mc.beginPath();mc.moveTo(path[0].x,path[0].y);
+ for(let i=1;i<path.length;i++)mc.lineTo(path[i].x,path[i].y);
+ mc.closePath();mc.fillStyle='#fff';mc.fill('evenodd');
+ const result=document.createElement('canvas');result.width=w;result.height=h;
+ const rc=result.getContext('2d',{willReadFrequently:true});rc.drawImage(original,0,0);rc.globalCompositeOperation='destination-in';rc.drawImage(mask,0,0);rc.globalCompositeOperation='source-over';
+ return rc.getImageData(0,0,w,h);
+}
+
 async function precisionCutout(original,region,onProgress){
  const side=320,small=document.createElement('canvas');small.width=small.height=side;
  const ctx=small.getContext('2d',{willReadFrequently:true});
@@ -739,8 +795,9 @@ async function openPrecisionEditor(){
   else originalCtx.drawImage(originalImg,0,0,w,h);
   const edit=document.createElement('canvas');edit.width=w;edit.height=h;
   const ec=edit.getContext('2d',{willReadFrequently:true});ec.drawImage(img,0,0,w,h);
-  const initial=ec.getImageData(0,0,w,h),history=[];
-  dialog.innerHTML=L("<div class=\"precisionHead\"><h2 id=\"precisionTitle\">Editor de fons</h2><button class=\"iconBtn\" type=\"button\" id=\"precisionClose\" aria-label=\"Tancar\">×</button></div><div class=\"precisionBody\"><p class=\"muted\" id=\"precisionStatus\" role=\"status\">Usa la IA de precisió o marca només la peça per excloure objectes del fons.</p><div class=\"precisionViews\"><button type=\"button\" class=\"secondary\" id=\"precisionResult\" aria-pressed=\"true\">Retall</button><button type=\"button\" class=\"secondary\" id=\"precisionOriginal\" aria-pressed=\"false\">Original</button></div><div class=\"precisionZoom\" role=\"group\" aria-label=\"Ampliació de la foto\"><button type=\"button\" class=\"secondary\" id=\"precisionZoomOut\" aria-label=\"Reduir ampliació\">−</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomReset\" aria-label=\"Restaurar ampliació\">100 %</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomIn\" aria-label=\"Ampliar foto\">+</button><button type=\"button\" class=\"secondary\" id=\"precisionPan\" aria-pressed=\"false\">Moure</button></div><div class=\"precisionCanvasWrap\"><canvas id=\"precisionCanvas\" aria-label=\"Foto de la peça; marca una zona o retoca el fons\"></canvas></div><section class=\"precisionEdgePanel\"><label for=\"precisionInset\" class=\"precisionEdgeLabel\"><span>Ajustar contorn</span><output id=\"precisionInsetValue\">0 px</output></label><input id=\"precisionInset\" aria-label=\"Ajustar contorn\" type=\"range\" min=\"0\" max=\"16\" step=\"1\" value=\"0\"><div class=\"precisionTools two precisionEdgeActions\"><button type=\"button\" class=\"secondary\" id=\"precisionClean\">Millorar contorn</button><button type=\"button\" class=\"secondary\" id=\"precisionCompare\" aria-pressed=\"false\" disabled>Vore abans</button></div><p class=\"muted precisionHint\" id=\"precisionEdgeStatus\" role=\"status\">Mou la barra per vore el retall al moment. Un valor alt pot llevar detalls.</p></section><div class=\"precisionTools two\"><button type=\"button\" class=\"primary\" id=\"precisionAI\">Millorar amb IA</button><button type=\"button\" class=\"secondary\" id=\"precisionArea\" aria-pressed=\"false\">Marcar zona</button></div><div class=\"precisionTools two\"><button type=\"button\" class=\"secondary\" id=\"precisionErase\" aria-pressed=\"false\">Esborrar fons</button><button type=\"button\" class=\"secondary\" id=\"precisionRecover\" aria-pressed=\"false\">Recuperar peça</button></div><label>Grandària del pinzell<input id=\"precisionSize\" type=\"range\" min=\"3\" max=\"60\" value=\"15\"></label><div class=\"precisionTools two\"><button class=\"secondary\" type=\"button\" id=\"precisionUndo\" disabled>Desfer</button><button class=\"secondary\" type=\"button\" id=\"precisionReset\">Restaurar retall</button></div><button class=\"primary wide\" type=\"button\" id=\"precisionApply\" disabled>Aplicar a la peça</button></div>","<div class=\"precisionHead\"><h2 id=\"precisionTitle\">Editor de fondo</h2><button class=\"iconBtn\" type=\"button\" id=\"precisionClose\" aria-label=\"Cerrar\">×</button></div><div class=\"precisionBody\"><p class=\"muted\" id=\"precisionStatus\" role=\"status\">Usa la IA de precisión o marca solo la prenda para excluir objetos del fondo.</p><div class=\"precisionViews\"><button type=\"button\" class=\"secondary\" id=\"precisionResult\" aria-pressed=\"true\">Recorte</button><button type=\"button\" class=\"secondary\" id=\"precisionOriginal\" aria-pressed=\"false\">Original</button></div><div class=\"precisionZoom\" role=\"group\" aria-label=\"Ampliación de la foto\"><button type=\"button\" class=\"secondary\" id=\"precisionZoomOut\" aria-label=\"Reducir ampliación\">−</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomReset\" aria-label=\"Restaurar ampliación\">100 %</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomIn\" aria-label=\"Ampliar foto\">+</button><button type=\"button\" class=\"secondary\" id=\"precisionPan\" aria-pressed=\"false\">Mover</button></div><div class=\"precisionCanvasWrap\"><canvas id=\"precisionCanvas\" aria-label=\"Foto de la prenda; marca una zona o retoca el fondo\"></canvas></div><section class=\"precisionEdgePanel\"><label for=\"precisionInset\" class=\"precisionEdgeLabel\"><span>Ajustar contorno</span><output id=\"precisionInsetValue\">0 px</output></label><input id=\"precisionInset\" aria-label=\"Ajustar contorno\" type=\"range\" min=\"0\" max=\"16\" step=\"1\" value=\"0\"><div class=\"precisionTools two precisionEdgeActions\"><button type=\"button\" class=\"secondary\" id=\"precisionClean\">Mejorar contorno</button><button type=\"button\" class=\"secondary\" id=\"precisionCompare\" aria-pressed=\"false\" disabled>Ver antes</button></div><p class=\"muted precisionHint\" id=\"precisionEdgeStatus\" role=\"status\">Mueve la barra para ver el recorte al momento. Un valor alto puede quitar detalles.</p></section><div class=\"precisionTools two\"><button type=\"button\" class=\"primary\" id=\"precisionAI\">Mejorar con IA</button><button type=\"button\" class=\"secondary\" id=\"precisionArea\" aria-pressed=\"false\">Marcar zona</button></div><div class=\"precisionTools two\"><button type=\"button\" class=\"secondary\" id=\"precisionErase\" aria-pressed=\"false\">Borrar fondo</button><button type=\"button\" class=\"secondary\" id=\"precisionRecover\" aria-pressed=\"false\">Recuperar prenda</button></div><label>Tamaño del pincel<input id=\"precisionSize\" type=\"range\" min=\"3\" max=\"60\" value=\"15\"></label><div class=\"precisionTools two\"><button class=\"secondary\" type=\"button\" id=\"precisionUndo\" disabled>Deshacer</button><button class=\"secondary\" type=\"button\" id=\"precisionReset\">Restaurar recorte</button></div><button class=\"primary wide\" type=\"button\" id=\"precisionApply\" disabled>Aplicar a la prenda</button></div>");
+  const initial=ec.getImageData(0,0,w,h),history=[],traceImage=originalCtx.getImageData(0,0,w,h);
+  let traceAnchors=[],tracePath=[],traceActive=false;
+  dialog.innerHTML=L("<div class=\"precisionHead\"><h2 id=\"precisionTitle\">Editor de fons</h2><button class=\"iconBtn\" type=\"button\" id=\"precisionClose\" aria-label=\"Tancar\">×</button></div><div class=\"precisionBody\"><p class=\"muted\" id=\"precisionStatus\" role=\"status\">Usa la IA de precisió o marca només la peça per excloure objectes del fons.</p><div class=\"precisionViews\"><button type=\"button\" class=\"secondary\" id=\"precisionResult\" aria-pressed=\"true\">Retall</button><button type=\"button\" class=\"secondary\" id=\"precisionOriginal\" aria-pressed=\"false\">Original</button></div><div class=\"precisionZoom\" role=\"group\" aria-label=\"Ampliació de la foto\"><button type=\"button\" class=\"secondary\" id=\"precisionZoomOut\" aria-label=\"Reduir ampliació\">−</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomReset\" aria-label=\"Restaurar ampliació\">100 %</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomIn\" aria-label=\"Ampliar foto\">+</button><button type=\"button\" class=\"secondary\" id=\"precisionPan\" aria-pressed=\"false\">Moure</button></div><div class=\"precisionCanvasWrap\"><canvas id=\"precisionCanvas\" aria-label=\"Foto de la peça; marca una zona o retoca el fons\"></canvas></div><div class=\"precisionTrace\"><button type=\"button\" class=\"primary wide\" id=\"precisionTrace\" aria-pressed=\"false\">Traçar silueta</button><div id=\"precisionTracePanel\" hidden><p class=\"muted precisionHint\">Toca punts al voltant de tota la peça sobre la foto original. Usa punts més propers en les corbes.</p><label class=\"precisionSnap\"><input type=\"checkbox\" id=\"precisionSnap\" checked>Ajust a les vores</label><div class=\"precisionTools two\"><button type=\"button\" class=\"secondary\" id=\"precisionTraceUndo\">Desfer punt</button><button type=\"button\" class=\"primary\" id=\"precisionTraceDone\">Tancar silueta</button></div><button type=\"button\" class=\"secondary wide\" id=\"precisionTraceCancel\">Cancel·lar</button><p class=\"muted precisionHint\" id=\"precisionTraceStatus\" role=\"status\"></p></div></div><section class=\"precisionEdgePanel\"><label for=\"precisionInset\" class=\"precisionEdgeLabel\"><span>Ajustar contorn</span><output id=\"precisionInsetValue\">0 px</output></label><input id=\"precisionInset\" aria-label=\"Ajustar contorn\" type=\"range\" min=\"0\" max=\"16\" step=\"1\" value=\"0\"><div class=\"precisionTools two precisionEdgeActions\"><button type=\"button\" class=\"secondary\" id=\"precisionClean\">Millorar contorn</button><button type=\"button\" class=\"secondary\" id=\"precisionCompare\" aria-pressed=\"false\" disabled>Vore abans</button></div><p class=\"muted precisionHint\" id=\"precisionEdgeStatus\" role=\"status\">Mou la barra per vore el retall al moment. Un valor alt pot llevar detalls.</p></section><div class=\"precisionTools two\"><button type=\"button\" class=\"primary\" id=\"precisionAI\">Millorar amb IA</button><button type=\"button\" class=\"secondary\" id=\"precisionArea\" aria-pressed=\"false\">Marcar zona</button></div><div class=\"precisionTools two\"><button type=\"button\" class=\"secondary\" id=\"precisionErase\" aria-pressed=\"false\">Esborrar fons</button><button type=\"button\" class=\"secondary\" id=\"precisionRecover\" aria-pressed=\"false\">Recuperar peça</button></div><label>Grandària del pinzell<input id=\"precisionSize\" type=\"range\" min=\"3\" max=\"60\" value=\"15\"></label><div class=\"precisionTools two\"><button class=\"secondary\" type=\"button\" id=\"precisionUndo\" disabled>Desfer</button><button class=\"secondary\" type=\"button\" id=\"precisionReset\">Restaurar retall</button></div><button class=\"primary wide\" type=\"button\" id=\"precisionApply\" disabled>Aplicar a la peça</button></div>","<div class=\"precisionHead\"><h2 id=\"precisionTitle\">Editor de fondo</h2><button class=\"iconBtn\" type=\"button\" id=\"precisionClose\" aria-label=\"Cerrar\">×</button></div><div class=\"precisionBody\"><p class=\"muted\" id=\"precisionStatus\" role=\"status\">Usa la IA de precisión o marca solo la prenda para excluir objetos del fondo.</p><div class=\"precisionViews\"><button type=\"button\" class=\"secondary\" id=\"precisionResult\" aria-pressed=\"true\">Recorte</button><button type=\"button\" class=\"secondary\" id=\"precisionOriginal\" aria-pressed=\"false\">Original</button></div><div class=\"precisionZoom\" role=\"group\" aria-label=\"Ampliación de la foto\"><button type=\"button\" class=\"secondary\" id=\"precisionZoomOut\" aria-label=\"Reducir ampliación\">−</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomReset\" aria-label=\"Restaurar ampliación\">100 %</button><button type=\"button\" class=\"secondary\" id=\"precisionZoomIn\" aria-label=\"Ampliar foto\">+</button><button type=\"button\" class=\"secondary\" id=\"precisionPan\" aria-pressed=\"false\">Mover</button></div><div class=\"precisionCanvasWrap\"><canvas id=\"precisionCanvas\" aria-label=\"Foto de la prenda; marca una zona o retoca el fondo\"></canvas></div><div class=\"precisionTrace\"><button type=\"button\" class=\"primary wide\" id=\"precisionTrace\" aria-pressed=\"false\">Trazar silueta</button><div id=\"precisionTracePanel\" hidden><p class=\"muted precisionHint\">Toca puntos alrededor de toda la prenda sobre la foto original. Usa puntos más próximos en las curvas.</p><label class=\"precisionSnap\"><input type=\"checkbox\" id=\"precisionSnap\" checked>Ajuste a los bordes</label><div class=\"precisionTools two\"><button type=\"button\" class=\"secondary\" id=\"precisionTraceUndo\">Deshacer punto</button><button type=\"button\" class=\"primary\" id=\"precisionTraceDone\">Cerrar silueta</button></div><button type=\"button\" class=\"secondary wide\" id=\"precisionTraceCancel\">Cancelar</button><p class=\"muted precisionHint\" id=\"precisionTraceStatus\" role=\"status\"></p></div></div><section class=\"precisionEdgePanel\"><label for=\"precisionInset\" class=\"precisionEdgeLabel\"><span>Ajustar contorno</span><output id=\"precisionInsetValue\">0 px</output></label><input id=\"precisionInset\" aria-label=\"Ajustar contorno\" type=\"range\" min=\"0\" max=\"16\" step=\"1\" value=\"0\"><div class=\"precisionTools two precisionEdgeActions\"><button type=\"button\" class=\"secondary\" id=\"precisionClean\">Mejorar contorno</button><button type=\"button\" class=\"secondary\" id=\"precisionCompare\" aria-pressed=\"false\" disabled>Ver antes</button></div><p class=\"muted precisionHint\" id=\"precisionEdgeStatus\" role=\"status\">Mueve la barra para ver el recorte al momento. Un valor alto puede quitar detalles.</p></section><div class=\"precisionTools two\"><button type=\"button\" class=\"primary\" id=\"precisionAI\">Mejorar con IA</button><button type=\"button\" class=\"secondary\" id=\"precisionArea\" aria-pressed=\"false\">Marcar zona</button></div><div class=\"precisionTools two\"><button type=\"button\" class=\"secondary\" id=\"precisionErase\" aria-pressed=\"false\">Borrar fondo</button><button type=\"button\" class=\"secondary\" id=\"precisionRecover\" aria-pressed=\"false\">Recuperar prenda</button></div><label>Tamaño del pincel<input id=\"precisionSize\" type=\"range\" min=\"3\" max=\"60\" value=\"15\"></label><div class=\"precisionTools two\"><button class=\"secondary\" type=\"button\" id=\"precisionUndo\" disabled>Deshacer</button><button class=\"secondary\" type=\"button\" id=\"precisionReset\">Restaurar recorte</button></div><button class=\"primary wide\" type=\"button\" id=\"precisionApply\" disabled>Aplicar a la prenda</button></div>");
   const canvas=$('#precisionCanvas');canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d'),status=$('#precisionStatus'),undo=$('#precisionUndo'),apply=$('#precisionApply');
   const get=id=>dialog.querySelector('#precision'+id);
@@ -748,17 +805,24 @@ async function openPrecisionEditor(){
   let view={z:1,x:0,y:0},panLast=null,panOriginal=false,edgeBefore=null,comparing=false,edgeBase=null,edgeFrame=0;
   const pattern=ec.createPattern(original,'no-repeat');
   function refresh(){
-   get('Result').setAttribute('aria-pressed',String(mode!=='original'&&mode!=='area'&&!(mode==='pan'&&panOriginal)));
-   get('Original').setAttribute('aria-pressed',String(mode==='original'||mode==='area'||(mode==='pan'&&panOriginal)));
-   for(const [name,value] of [['Area','area'],['Erase','erase'],['Recover','recover'],['Pan','pan']])get(name).setAttribute('aria-pressed',String(mode===value));
-   undo.disabled=busy||!history.length;apply.disabled=busy||!changed;
-   for(const name of ['AI','Area','Original','Result','Erase','Recover','Clean','Reset','Size','Inset'])get(name).disabled=busy;
+   get('Result').setAttribute('aria-pressed',String(mode!=='trace'&&mode!=='original'&&mode!=='area'&&!(mode==='pan'&&panOriginal)));
+   get('Original').setAttribute('aria-pressed',String(mode==='trace'||mode==='original'||mode==='area'||(mode==='pan'&&panOriginal)));
+   for(const [name,value] of [['Area','area'],['Erase','erase'],['Recover','recover'],['Pan','pan'],['Trace','trace']])get(name).setAttribute('aria-pressed',String(mode===value));
+   undo.disabled=busy||!history.length||traceActive;apply.disabled=busy||!changed||traceActive;
+   get('TracePanel').hidden=!traceActive;get('TraceUndo').disabled=busy||!traceAnchors.length;get('TraceDone').disabled=busy||traceAnchors.length<3;get('TraceCancel').disabled=busy;get('Snap').disabled=busy;
+   for(const name of ['AI','Area','Erase','Recover','Clean','Reset','Size','Inset','Original','Result'])get(name).disabled=busy||traceActive;get('Trace').disabled=busy;
    get('Compare').disabled=busy||!edgeBefore||!edgeBase?.recorded;get('Compare').setAttribute('aria-pressed',String(comparing));get('Compare').textContent=comparing?L('Vore després','Ver después'):L('Vore abans','Ver antes');get('ZoomOut').disabled=busy||view.z<=1;get('ZoomIn').disabled=busy||view.z>=5;get('ZoomReset').disabled=busy||view.z===1;get('ZoomReset').textContent=Math.round(view.z*100)+' %';get('Pan').disabled=busy||view.z===1;canvas.style.cursor=mode==='pan'?'grab':'crosshair';
   }
   function draw(){
-   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.setTransform(view.z,0,0,view.z,-view.x*view.z,-view.y*view.z);ctx.drawImage(comparing&&edgeBefore?edgeBefore:mode==='original'||mode==='area'||(mode==='pan'&&panOriginal)?original:edit,0,0);
+   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.setTransform(view.z,0,0,view.z,-view.x*view.z,-view.y*view.z);ctx.drawImage(comparing&&edgeBefore?edgeBefore:mode==='trace'||mode==='original'||mode==='area'||(mode==='pan'&&panOriginal)?original:edit,0,0);
    const r=draftRegion||region;
    if(mode==='area'&&r){ctx.save();ctx.fillStyle='rgba(0,0,0,.32)';ctx.fillRect(0,0,w,r.y);ctx.fillRect(0,r.y+r.h,w,h-r.y-r.h);ctx.fillRect(0,r.y,r.x,r.h);ctx.fillRect(r.x+r.w,r.y,w-r.x-r.w,r.h);ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,w/250)/view.z;ctx.setLineDash([12/view.z,7/view.z]);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore()}
+   if(traceActive&&(mode==='trace'||mode==='pan')&&traceAnchors.length){
+    ctx.save();const unit=w/Math.max(1,canvas.getBoundingClientRect().width)/view.z;
+    if(tracePath.length>1){ctx.beginPath();ctx.moveTo(tracePath[0].x,tracePath[0].y);for(const p of tracePath.slice(1))ctx.lineTo(p.x,p.y);ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#111';ctx.lineWidth=4*unit;ctx.stroke();ctx.strokeStyle='#e7ff8b';ctx.lineWidth=2*unit;ctx.stroke()}
+    for(let i=0;i<traceAnchors.length;i++){const p=traceAnchors[i];ctx.beginPath();ctx.arc(p.x,p.y,(i===0?5:3.5)*unit,0,Math.PI*2);ctx.fillStyle=i===0?'#fff':'#e7ff8b';ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=unit;ctx.stroke()}
+    ctx.restore();
+   }
    ctx.restore();refresh();
   }
   function remember(){finishEdge();if(history.length>=5)history.shift();history.push({image:ec.getImageData(0,0,w,h),changed})}
@@ -767,18 +831,19 @@ async function openPrecisionEditor(){
   function point(ev){const p=screenPoint(ev);return editorImagePoint(view,p.x,p.y,w,h)}
   function brush(a,b){ec.save();ec.globalCompositeOperation=mode==='erase'?'destination-out':'source-over';ec.strokeStyle=mode==='recover'?pattern:'#000';ec.lineWidth=Number(get('Size').value)*w/(Math.max(1,canvas.getBoundingClientRect().width)*view.z);ec.lineJoin=ec.lineCap='round';ec.beginPath();ec.moveTo(a.x,a.y);ec.lineTo(b.x+.01,b.y+.01);ec.stroke();ec.restore();changed=true;draw()}
   canvas.addEventListener('pointerdown',ev=>{
-   if(busy||comparing||pointer!==null||ev.button!==0||!['area','erase','recover','pan'].includes(mode))return;
+   if(busy||comparing||pointer!==null||ev.button!==0||!['area','erase','recover','pan','trace'].includes(mode))return;
    ev.preventDefault();pointer=ev.pointerId;canvas.setPointerCapture?.(pointer);start=last=point(ev);
-   if(mode==='pan'){panLast=screenPoint(ev);return}if(mode==='area')draftRegion=null;else{remember();brush(start,start)}
+   if(mode==='trace')return;if(mode==='pan'){panLast=screenPoint(ev);return}if(mode==='area')draftRegion=null;else{remember();brush(start,start)}
   });
   canvas.addEventListener('pointermove',ev=>{
-   if(pointer!==ev.pointerId)return;ev.preventDefault();if(mode==='pan'){const p=screenPoint(ev);if(panLast)view=panEditorView(view,p.x-panLast.x,p.y-panLast.y,w,h);panLast=p;draw();return}const p=point(ev);
+   if(pointer!==ev.pointerId)return;ev.preventDefault();if(mode==='trace'){last=point(ev);return}if(mode==='pan'){const p=screenPoint(ev);if(panLast)view=panEditorView(view,p.x-panLast.x,p.y-panLast.y,w,h);panLast=p;draw();return}const p=point(ev);
    if(mode==='area'){draftRegion=precisionRect(start,p,w,h);draw()}else brush(last,p);last=p;
   });
   function end(ev){
    if(pointer!==ev.pointerId)return;pointer=null;
+   if(mode==='trace'){if(ev.type==='pointerup'&&Math.hypot(last.x-start.x,last.y-start.y)<Math.max(8,w/40/view.z))addTracePoint(point(ev));draw();return}
    if(mode==='area'){if(draftRegion){region=draftRegion;status.textContent=L("Zona marcada. Prem «Millorar amb IA».","Zona marcada. Pulsa «Mejorar con IA».")}else status.textContent=L("Arrossega el dit de cantó a cantó de la peça.","Arrastra el dedo de un extremo a otro de la prenda.");draftRegion=null}
-   else if(mode==='pan'){panLast=null;status.textContent=L("Zona ampliada. Tria el pinzell per retocar-la.","Zona ampliada. Elige el pincel para retocarla.")}else status.textContent=L("Retoc aplicat. Pots desfer-lo.","Retoque aplicado. Puedes deshacerlo.");
+   else if(mode==='pan'){panLast=null;status.textContent=traceActive?L('Prem «Traçar silueta» per continuar.','Pulsa «Trazar silueta» para continuar.'):L("Zona ampliada. Tria el pinzell per retocar-la.","Zona ampliada. Elige el pincel para retocarla.")}else status.textContent=L("Retoc aplicat. Pots desfer-lo.","Retoque aplicado. Puedes deshacerlo.");
    draw();
   }
   canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end);
@@ -787,14 +852,40 @@ async function openPrecisionEditor(){
    let focus;
    if(view.z===1&&next>1){const b=precisionBounds(ec.getImageData(0,0,w,h).data,w,h);focus={x:b.x+b.w/2,y:b.y+b.h/2}}
    view=zoomEditorView(view,next,w,h,focus);
-   if(view.z===1&&mode==='pan')mode=panOriginal?'original':'result';
+   if(view.z===1&&mode==='pan')mode=traceActive?'trace':panOriginal?'original':'result';
    status.textContent=view.z>1?L("Foto ampliada. Usa «Moure» per desplaçar-la o tria el pinzell.","Foto ampliada. Usa «Mover» para desplazarla o elige el pincel."):L("Foto a grandària original.","Foto a tamaño original.");
    draw();
   }
   get('ZoomIn').onclick=()=>changeZoom(view.z+.5);
   get('ZoomOut').onclick=()=>changeZoom(view.z-.5);
   get('ZoomReset').onclick=()=>changeZoom(1);
-  get('Pan').onclick=()=>{panOriginal=mode==='original'||mode==='area'||(mode==='pan'&&panOriginal);select('pan',L("Arrossega la foto ampliada sense modificar la peça.","Arrastra la foto ampliada sin modificar la prenda."))};
+  get('Pan').onclick=()=>{panOriginal=traceActive||mode==='original'||mode==='area'||(mode==='pan'&&panOriginal);select('pan',L("Arrossega la foto ampliada sense modificar la peça.","Arrastra la foto ampliada sin modificar la prenda."))};
+  function rebuildTrace(){
+   tracePath=magneticOutline(traceImage,traceAnchors,get('Snap').checked,false);
+   get('TraceStatus').textContent=traceAnchors.length?traceAnchors.length+L(' punts.',' puntos.'):L('Toca primer una vora de la peça.','Toca primero un borde de la prenda.');
+  }
+  function addTracePoint(p){
+   if(traceAnchors.length>=180)return;
+   if(traceAnchors.length&&Math.hypot(traceAnchors.at(-1).x-p.x,traceAnchors.at(-1).y-p.y)<2)return;
+   traceAnchors.push(p);rebuildTrace();
+  }
+  get('Trace').onclick=()=>{
+   if(busy)return;
+   if(!traceActive){finishEdge();traceAnchors=[];tracePath=[];traceActive=true;rebuildTrace()}
+   mode='trace';comparing=false;status.textContent=L('Foto original: marca punts al voltant del contorn real.','Foto original: marca puntos alrededor del contorno real.');draw();
+  };
+  get('Snap').onchange=()=>{rebuildTrace();draw()};
+  get('TraceUndo').onclick=()=>{traceAnchors.pop();rebuildTrace();draw()};
+  get('TraceCancel').onclick=()=>{traceActive=false;traceAnchors=[];tracePath=[];mode='result';status.textContent=L('Traçat cancel·lat.','Trazado cancelado.');draw()};
+  get('TraceDone').onclick=()=>{
+   if(busy||traceAnchors.length<3)return;
+   try{
+    const path=magneticOutline(traceImage,traceAnchors,get('Snap').checked,true);
+    const pixels=tracedCutout(original,path);
+    remember();ec.putImageData(pixels,0,0);changed=true;traceActive=false;traceAnchors=[];tracePath=[];mode='result';
+    status.textContent=L('Silueta retallada des de la foto original. Revisa-la abans de guardar.','Silueta recortada desde la foto original. Revísala antes de guardar.');draw();
+   }catch{get('TraceStatus').textContent=L('Marca una silueta més ampla i tanca-la.','Marca una silueta más amplia y ciérrala.')}
+  };
   get('Area').onclick=()=>select('area',L("Arrossega el dit per envoltar tota la peça, sense la cadira ni altres objectes.","Arrastra el dedo para rodear toda la prenda, sin la silla ni otros objetos."));
   get('Original').onclick=()=>select('original',L("Foto original, sense modificar.","Foto original, sin modificar."));
   get('Result').onclick=()=>select('result',L("Vista del retall.","Vista del recorte."));
@@ -854,7 +945,7 @@ async function openPrecisionEditor(){
   dialog.addEventListener('close',()=>{closed=true;if(busy)segmentAbort?.()},{once:true});
   apply.onclick=()=>{
    if(edgeFrame){cancelAnimationFrame(edgeFrame);updateEdge()}
-   if(busy||!changed||photo!==source||$('#garmentForm')!==form)return;
+   if(busy||traceActive||!changed||photo!==source||$('#garmentForm')!==form)return;
    try{const result=edit.toDataURL('image/png');if(!safePhoto(result))throw Error();photoOriginal=photoOriginal||source;photo=result;$('#preview').src=photo;$('#restorePhoto').classList.remove('hidden');$('#photoStatus').textContent=L("Fons retocat. Pots recuperar la foto original.","Fondo retocado. Puedes recuperar la foto original.");dialog.close();analyseGarmentPhoto(form)}
    catch{status.textContent=L("No s’ha pogut aplicar el retall.","No se ha podido aplicar el recorte.")}
   };
@@ -1379,7 +1470,7 @@ function extraStats(){
  const colors=countSorted(state.items.flatMap(x=>[...new Set(garmentColors(x))])),brands=countSorted(state.items.map(x=>x.brand));
  return L("<div class=\"box statBox\"><h2>Colors predominants</h2>","<div class=\"box statBox\"><h2>Colores predominantes</h2>")+(colors.length?colors.slice(0,8).map(([n,count])=>{let sw=palette.find(([k])=>k===n);return '<div class="statLine">'+(sw?'<i class="miniSwatch" style="--swatch:'+sw[1]+'"></i>':'')+'<span>'+e(tr(n))+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+Math.min(100,count/Math.max(1,state.items.length)*100)+'%"></i></div>'}).join(''):L("<p class=\"muted\">Sense colors registrats.</p>","<p class=\"muted\">Sin colores registrados.</p>"))+L("</div><div class=\"box statBox\"><h2>Marques més presents</h2>","</div><div class=\"box statBox\"><h2>Marcas más presentes</h2>")+(brands.length?brands.slice(0,5).map(([n,count])=>'<div class="statLine"><span>'+e(n)+'</span><b>'+count+'</b></div><div class="bar"><i style="width:'+count/Math.max(1,state.items.length)*100+'%"></i></div>').join(''):L("<p class=\"muted\">Sense marques registrades.</p>","<p class=\"muted\">Sin marcas registradas.</p>"))+'</div>'
 }
-function profile(){let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML=L("<h1>El meu perfil</h1><p class=\"muted\">Estadístiques i dades del teu armari.</p>","<h1>Mi perfil</h1><p class=\"muted\">Estadísticas y datos de tu armario.</p>")+stats()+L("<div class=\"box\"><h2 style=\"margin-top:0\">Categories</h2>","<div class=\"box\"><h2 style=\"margin-top:0\">Categorías</h2>")+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||L("<p class=\"muted\">Sense peces registrades.</p>","<p class=\"muted\">Sin prendas registradas.</p>"))+'</div>'+extraStats()+L("<div class=\"box\"><h2 style=\"margin-top:0\">Còpia de seguretat</h2><p class=\"muted\">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class=\"primary wide\" id=\"export\">Exportar dades</button><label class=\"space\">Restaurar una còpia (substituïx les dades actuals)<input type=\"file\" id=\"import\" accept=\".json,application/json\"></label></div><div class=\"box versionBox\"><p class=\"muted\">MyWardrobe · Heritage · Versió 2.16.1</p><button class=\"secondary wide\" id=\"reloadApp\">Comprovar actualització</button></div>","<div class=\"box\"><h2 style=\"margin-top:0\">Copia de seguridad</h2><p class=\"muted\">Las prendas y las fotos se guardan en este dispositivo. Exporta una copia para conservarlas si borras los datos o cambias de móvil.</p><button class=\"primary wide\" id=\"export\">Exportar datos</button><label class=\"space\">Restaurar una copia (sustituye los datos actuales)<input type=\"file\" id=\"import\" accept=\".json,application/json\"></label></div><div class=\"box versionBox\"><p class=\"muted\">MyWardrobe · Heritage · Versión 2.16.1</p><button class=\"secondary wide\" id=\"reloadApp\">Comprobar actualización</button></div>");$('#export').onclick=exportData;$('#import').onchange=importData;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
+function profile(){let breakdown=cats.map(c=>[c,state.items.filter(x=>x.category===c).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);$('#app').innerHTML=L("<h1>El meu perfil</h1><p class=\"muted\">Estadístiques i dades del teu armari.</p>","<h1>Mi perfil</h1><p class=\"muted\">Estadísticas y datos de tu armario.</p>")+stats()+L("<div class=\"box\"><h2 style=\"margin-top:0\">Categories</h2>","<div class=\"box\"><h2 style=\"margin-top:0\">Categorías</h2>")+(breakdown.map(([c,n])=>'<p>'+e(tr(c))+' · '+n+'</p><div class="bar"><i style="width:'+n/state.items.length*100+'%"></i></div>').join('')||L("<p class=\"muted\">Sense peces registrades.</p>","<p class=\"muted\">Sin prendas registradas.</p>"))+'</div>'+extraStats()+L("<div class=\"box\"><h2 style=\"margin-top:0\">Còpia de seguretat</h2><p class=\"muted\">Les peces i les fotos es guarden en este dispositiu. Exporta una còpia per a conservar-les si esborres les dades o canvies de mòbil.</p><button class=\"primary wide\" id=\"export\">Exportar dades</button><label class=\"space\">Restaurar una còpia (substituïx les dades actuals)<input type=\"file\" id=\"import\" accept=\".json,application/json\"></label></div><div class=\"box versionBox\"><p class=\"muted\">MyWardrobe · Heritage · Versió 2.16.2</p><button class=\"secondary wide\" id=\"reloadApp\">Comprovar actualització</button></div>","<div class=\"box\"><h2 style=\"margin-top:0\">Copia de seguridad</h2><p class=\"muted\">Las prendas y las fotos se guardan en este dispositivo. Exporta una copia para conservarlas si borras los datos o cambias de móvil.</p><button class=\"primary wide\" id=\"export\">Exportar datos</button><label class=\"space\">Restaurar una copia (sustituye los datos actuales)<input type=\"file\" id=\"import\" accept=\".json,application/json\"></label></div><div class=\"box versionBox\"><p class=\"muted\">MyWardrobe · Heritage · Versión 2.16.2</p><button class=\"secondary wide\" id=\"reloadApp\">Comprobar actualización</button></div>");$('#export').onclick=exportData;$('#import').onchange=importData;$('#reloadApp').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}location.reload()}}
 function exportData(){let blob=new Blob([JSON.stringify({version:1,...state})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mywardrobe-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function validateImport(x){if(x.version!==1||!Array.isArray(x.items)||!Array.isArray(x.outfits))throw Error();let keys=new Set();for(let i of x.items){if(!i||typeof i.id!=='string'||keys.has(i.id)||typeof i.name!=='string'||!cats.includes(i.category)||!validStoredSeason(i.season)||typeof i.favorite!=='boolean'||(i.photo!==''&&!safePhoto(i.photo))||(i.originalPhoto!==undefined&&i.originalPhoto!==''&&!safePhoto(i.originalPhoto))||!(i.price==null||i.price===''||typeof i.price==='number'&&Number.isFinite(i.price)&&i.price>=0))throw Error();keys.add(i.id)}let outfitKeys=new Set();for(let o of x.outfits){if(!o||typeof o.id!=='string'||outfitKeys.has(o.id)||typeof o.name!=='string'||!Array.isArray(o.items)||!o.items.every(k=>keys.has(k)))throw Error();outfitKeys.add(o.id)}return {items:x.items,brandLogos:validBrandLogos(x.brandLogos),outfits:x.outfits.map(o=>({...o,...(Array.isArray(o.layout)?{layout:arrangement(o.items.map(k=>x.items.find(i=>i.id===k)).filter(Boolean),o.layout)}:{})}))}}
 async function importData(ev){const f=ev.target.files[0];if(!f)return;try{const next=validateImport(JSON.parse(await f.text()));if(confirm(L("Vols restaurar la còpia i substituir totes les dades actuals?","¿Quieres restaurar la copia y sustituir todos los datos actuales?"))&&await update(next,L("Còpia restaurada","Copia restaurada")))render()}catch{toast(L("La còpia no és vàlida","La copia no es válida"))}finally{ev.target.value=''}}
