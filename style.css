@@ -538,11 +538,11 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
  object-fit:contain;object-position:center center;
 }
 
-/* 2.15.9 — no custom garment title in details. */
+/* 2.16.0 — no custom garment title in details. */
 .detailModal .detailBody{padding-top:18px}
 .detailModal .detailBody>.eyebrow+.detailMeta{margin-top:12px}
 
-/* 2.15.9 — Language selector. */
+/* 2.16.0 — Language selector. */
 .languageLabel{margin-top:20px}
 .languageModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .languageModes .appearanceMode{min-height:44px;font-weight:600}
@@ -561,3 +561,8 @@ dialog.detailModal[open]{animation:heritageDetail .22s ease-out}
 .detailModal .detailSeasonValues>span:not(:first-child)::before{
  content:"·";color:var(--muted);
 }
+
+/* Edge refinement controls */
+#precisionInsetValue{float:right;font-weight:600;color:var(--muted)}
+#precisionDialog .precisionHint{font-size:.84rem;line-height:1.4;margin:6px 0 10px}
+#precisionEdgeStatus:empty{display:none}
